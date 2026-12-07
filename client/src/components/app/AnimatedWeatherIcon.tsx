@@ -15,63 +15,10 @@ import React from 'react';
 // Colour: clouds take currentColor, so they follow the card's own colour (and
 // the white used over a photo background). Sun, drops, flakes and the bolt keep
 // their own colours, because at a glance colour is what tells them apart.
-
-const KEYFRAMES = `
-@keyframes ofwi-spin { to { transform: rotate(360deg); } }
-@keyframes ofwi-breathe {
-    0%, 100% { transform: scale(1); }
-    50%      { transform: scale(1.06); }
-}
-@keyframes ofwi-drift {
-    0%, 100% { transform: translateX(-1.1px); }
-    50%      { transform: translateX(1.1px); }
-}
-@keyframes ofwi-fall {
-    0%   { transform: translateY(-2.5px); opacity: 0; }
-    20%  { opacity: 1; }
-    80%  { opacity: 1; }
-    100% { transform: translateY(5.5px); opacity: 0; }
-}
-@keyframes ofwi-flake {
-    0%   { transform: translate(0, -2.5px); opacity: 0; }
-    25%  { opacity: 1; }
-    75%  { opacity: 1; }
-    100% { transform: translate(1.2px, 5.5px); opacity: 0; }
-}
-@keyframes ofwi-flash {
-    0%, 55%, 100% { opacity: 0.25; }
-    60%, 70%      { opacity: 1; }
-    65%           { opacity: 0.4; }
-}
-@keyframes ofwi-haze {
-    0%, 100% { transform: translateX(-2px); }
-    50%      { transform: translateX(2px); }
-}
-.ofwi * { transform-box: fill-box; transform-origin: center; }
-.ofwi-spin    { animation: ofwi-spin 28s linear infinite; }
-.ofwi-breathe { animation: ofwi-breathe 5s ease-in-out infinite; }
-.ofwi-drift   { animation: ofwi-drift 7s ease-in-out infinite; }
-.ofwi-fall    { animation: ofwi-fall 1.6s linear infinite; }
-.ofwi-flake   { animation: ofwi-flake 3.2s linear infinite; }
-.ofwi-flash   { animation: ofwi-flash 4s ease-in-out infinite; }
-.ofwi-haze    { animation: ofwi-haze 9s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-    .ofwi * { animation: none !important; }
-}
-`;
-
-/** Injected once, not per icon: eight copies of the same keyframes is waste. */
-let keyframesInjected = false;
-const useKeyframes = (): void => {
-    React.useEffect(() => {
-        if (keyframesInjected || typeof document === 'undefined') return;
-        const style = document.createElement('style');
-        style.dataset.ofwi = 'weather-icon-keyframes';
-        style.textContent = KEYFRAMES;
-        document.head.appendChild(style);
-        keyframesInjected = true;
-    }, []);
-};
+//
+// The keyframes and the .ofwi-* classes live in src/index.css, beside the app's
+// own prefers-reduced-motion rule, which already stops every animation for
+// anyone who has asked their system for less motion.
 
 const SUN = '#fbbf24';
 const MOON = '#e2e8f0';
@@ -231,7 +178,6 @@ interface Props {
  * replaces, so the card keeps control of how big it is.
  */
 export const AnimatedWeatherIcon: React.FC<Props> = ({ code, isDay, className, title }) => {
-    useKeyframes();
     const condition = conditionFromCode(code, isDay);
     // The viewBox is trimmed to what is actually drawn (sun rays reach y≈2.6, the
     // longest raindrop y≈26), so the shape fills its box instead of sitting in empty

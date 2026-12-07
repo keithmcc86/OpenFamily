@@ -211,3 +211,57 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Kiosk weather icon ───────────────────────────────────────────────────────
+   Drawn in components/app/AnimatedWeatherIcon.tsx. The movement is slow on
+   purpose: the kiosk is on all day in a kitchen, and anything quick there reads
+   as something asking to be looked at.
+
+   Someone who has asked their system for less motion is already served by the
+   prefers-reduced-motion rule above, which stops every animation in the app, so
+   there is deliberately no second guard here. */
+.ofwi * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes ofwi-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes ofwi-breathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+@keyframes ofwi-drift {
+  0%, 100% { transform: translateX(-1.1px); }
+  50%      { transform: translateX(1.1px); }
+}
+@keyframes ofwi-fall {
+  0%   { transform: translateY(-2.5px); opacity: 0; }
+  20%  { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { transform: translateY(5.5px); opacity: 0; }
+}
+@keyframes ofwi-flake {
+  0%   { transform: translate(0, -2.5px); opacity: 0; }
+  25%  { opacity: 1; }
+  75%  { opacity: 1; }
+  100% { transform: translate(1.2px, 5.5px); opacity: 0; }
+}
+@keyframes ofwi-flash {
+  0%, 55%, 100% { opacity: 0.25; }
+  60%, 70%      { opacity: 1; }
+  65%           { opacity: 0.4; }
+}
+@keyframes ofwi-haze {
+  0%, 100% { transform: translateX(-2px); }
+  50%      { transform: translateX(2px); }
+}
+
+.ofwi-spin    { animation: ofwi-spin 28s linear infinite; }
+.ofwi-breathe { animation: ofwi-breathe 5s ease-in-out infinite; }
+.ofwi-drift   { animation: ofwi-drift 7s ease-in-out infinite; }
+.ofwi-fall    { animation: ofwi-fall 1.6s linear infinite; }
+.ofwi-flake   { animation: ofwi-flake 3.2s linear infinite; }
+.ofwi-flash   { animation: ofwi-flash 4s ease-in-out infinite; }
+.ofwi-haze    { animation: ofwi-haze 9s ease-in-out infinite; }
