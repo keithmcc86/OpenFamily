@@ -33,6 +33,14 @@ RUN cd server && npm run build
 # Empty: the interface talks to its own origin, and the server below answers
 # for both the pages and the API.
 ENV VITE_API_URL= VITE_WS_URL=
+# Rendering the chunks is the hungriest step of the build. On a small machine the
+# kernel kills it (SIGKILL, no error of its own) before Node ever reaches its own
+# heap limit. Capping the heap makes Node collect garbage instead of growing into
+# that kill, so the build takes a little longer rather than failing:
+#   docker build --build-arg NODE_OPTIONS=--max-old-space-size=640 ...
+# Empty by default: a machine with memory to spare builds exactly as before.
+ARG NODE_OPTIONS=
+ENV NODE_OPTIONS=$NODE_OPTIONS
 RUN cd client && npm run build
 
 # Production dependencies, on the target architecture: bcrypt is native.
