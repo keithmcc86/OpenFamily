@@ -99,19 +99,38 @@ type Condition = 'clear-day' | 'clear-night' | 'partly-day' | 'partly-night' | '
 // One box for every condition does not work: the rainy icons need room beneath
 // the cloud for the drops to fall through, and in that same box a bare cloud
 // then sits in the top half with nothing under it, drawn small. So each
-// condition gets a square box fitted to what it actually draws - including how
-// far the drops travel while they are still visible - and fills it.
-const VIEWBOX: Record<Condition, string> = {
-    'clear-day':   '2.2 2.2 19.6 19.6',   // the rays reach furthest
-    'clear-night': '2.4 5.6 16.2 16.2',   // crescent plus its star
-    'partly-day':  '1.2 -0.4 20.6 20.6',  // the sun rides above the cloud
-    'partly-night': '2.2 1.6 18 18',
-    fog:           '3.6 6.4 17 17',       // cloud plus the two drifting bands
-    drizzle:       '3.4 6.6 17.6 17.6',
-    rain:          '3.0 6.6 18.4 18.4',
-    snow:          '3.0 6.6 18.4 18.4',
-    storm:         '3.4 6.6 17.6 17.6',
-    cloud:         '4.6 5.8 14.8 14.8',   // nothing below it, so draw it big
+// condition is measured on its own, and the box is built from those bounds.
+/**
+ * What each condition actually draws, as [x, y, size] of a square that tightly
+ * bounds it — including how far a drop travels while it is still visible. These
+ * are the drawing's own bounds, not what the icon shows.
+ */
+const BOUNDS: Record<Condition, [number, number, number]> = {
+    'clear-day':    [2.2, 2.2, 19.6],  // the rays reach furthest
+    'clear-night':  [2.4, 5.6, 16.2],  // crescent plus its star
+    'partly-day':   [1.2, -0.4, 20.6], // the sun rides above the cloud
+    'partly-night': [2.2, 1.6, 18],
+    fog:            [3.6, 6.4, 17],    // cloud plus the two drifting bands
+    drizzle:        [3.4, 6.6, 17.6],
+    rain:           [3.0, 6.6, 18.4],
+    snow:           [3.0, 6.6, 18.4],
+    storm:          [3.4, 6.6, 17.6],
+    cloud:          [4.6, 5.8, 14.8],
+};
+
+/**
+ * How much of the icon's box the drawing fills. Fitted exactly to its bounds it
+ * crowds the card and reads as too heavy next to the temperature, so the box is
+ * opened out around it to leave a margin. Lower this to draw smaller, raise it
+ * to draw bigger: every condition moves together and stays centred.
+ */
+const FILL = 0.75;
+
+const viewBoxFor = (condition: Condition): string => {
+    const [x, y, size] = BOUNDS[condition];
+    const box = size / FILL;
+    const margin = (box - size) / 2;
+    return `${(x - margin).toFixed(2)} ${(y - margin).toFixed(2)} ${box.toFixed(2)} ${box.toFixed(2)}`;
 };
 
 /** WMO weather code → which icon to draw. Mirrors the kiosk's static mapping. */
@@ -205,7 +224,7 @@ export const AnimatedWeatherIcon: React.FC<Props> = ({ code, isDay, className, t
     return (
         <svg
             className={`ofwi ${className ?? ''}`}
-            viewBox={VIEWBOX[condition]}
+            viewBox={viewBoxFor(condition)}
             fill="none"
             role={title ? 'img' : undefined}
             aria-hidden={title ? undefined : true}
