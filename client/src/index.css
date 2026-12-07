@@ -220,7 +220,15 @@
    Someone who has asked their system for less motion is already served by the
    prefers-reduced-motion rule above, which stops every animation in the app, so
    there is deliberately no second guard here. */
-.ofwi * {
+/* Only the moving parts turn about their own centre. Applying this to every
+   descendant also changed how the static transforms that lay the icon out were
+   read, which is a surprising thing for a stylesheet to do to a drawing. */
+.ofwi-spin,
+.ofwi-breathe,
+.ofwi-drift,
+.ofwi-fall,
+.ofwi-flake,
+.ofwi-haze {
   transform-box: fill-box;
   transform-origin: center;
 }

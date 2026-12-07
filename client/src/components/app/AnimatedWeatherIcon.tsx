@@ -27,16 +27,21 @@ const SNOW = '#e0f2fe';
 const BOLT = '#fcd34d';
 
 /** The cloud every cloudy icon is built on. Takes the card's own colour. */
+// Where the cloud sits is set on the outer group and how it moves on the inner
+// one. Both on one element and the drift animation's transform silently replaces
+// the offset, which is how the cloud in the part-cloudy icons lost its nudge.
 const CloudBody: React.FC<{ y?: number; opacity?: number }> = ({ y = 0, opacity = 1 }) => (
-    <g className="ofwi-drift" opacity={opacity} transform={`translate(0 ${y})`}>
-        <path
-            d="M7 18h10a3.6 3.6 0 0 0 .3-7.2A5.4 5.4 0 0 0 7.2 10.8A3.6 3.6 0 0 0 7 18Z"
-            fill="currentColor"
-            fillOpacity="0.18"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-        />
+    <g transform={`translate(0 ${y})`} opacity={opacity}>
+        <g className="ofwi-drift">
+            <path
+                d="M7 18h10a3.6 3.6 0 0 0 .3-7.2A5.4 5.4 0 0 0 7.2 10.8A3.6 3.6 0 0 0 7 18Z"
+                fill="currentColor"
+                fillOpacity="0.18"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+            />
+        </g>
     </g>
 );
 
@@ -90,6 +95,24 @@ const Precip: React.FC<{ kind: 'rain' | 'drizzle' | 'snow' }> = ({ kind }) => {
 };
 
 type Condition = 'clear-day' | 'clear-night' | 'partly-day' | 'partly-night' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm' | 'cloud';
+
+// One box for every condition does not work: the rainy icons need room beneath
+// the cloud for the drops to fall through, and in that same box a bare cloud
+// then sits in the top half with nothing under it, drawn small. So each
+// condition gets a square box fitted to what it actually draws - including how
+// far the drops travel while they are still visible - and fills it.
+const VIEWBOX: Record<Condition, string> = {
+    'clear-day':   '2.2 2.2 19.6 19.6',   // the rays reach furthest
+    'clear-night': '2.4 5.6 16.2 16.2',   // crescent plus its star
+    'partly-day':  '1.2 -0.4 20.6 20.6',  // the sun rides above the cloud
+    'partly-night': '2.2 1.6 18 18',
+    fog:           '3.6 6.4 17 17',       // cloud plus the two drifting bands
+    drizzle:       '3.4 6.6 17.6 17.6',
+    rain:          '3.0 6.6 18.4 18.4',
+    snow:          '3.0 6.6 18.4 18.4',
+    storm:         '3.4 6.6 17.6 17.6',
+    cloud:         '4.6 5.8 14.8 14.8',   // nothing below it, so draw it big
+};
 
 /** WMO weather code → which icon to draw. Mirrors the kiosk's static mapping. */
 export const conditionFromCode = (code: number, isDay: boolean): Condition => {
@@ -179,13 +202,10 @@ interface Props {
  */
 export const AnimatedWeatherIcon: React.FC<Props> = ({ code, isDay, className, title }) => {
     const condition = conditionFromCode(code, isDay);
-    // The viewBox is trimmed to what is actually drawn (sun rays reach y≈2.6, the
-    // longest raindrop y≈26), so the shape fills its box instead of sitting in empty
-    // space: at the same box size it reads noticeably bigger.
     return (
         <svg
             className={`ofwi ${className ?? ''}`}
-            viewBox="1.5 1 21 25"
+            viewBox={VIEWBOX[condition]}
             fill="none"
             role={title ? 'img' : undefined}
             aria-hidden={title ? undefined : true}
