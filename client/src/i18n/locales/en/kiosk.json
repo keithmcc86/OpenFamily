@@ -6,6 +6,8 @@
   "meals": "Today's meals",
   "tasks": "To do today",
   "whereabouts": "Who's where today",
+  "commute": "Commute",
+  "minutesShort": "min",
   "shopping": "Shopping list",
   "allDay": "All day",
   "undo": "Undo",

@@ -27,7 +27,9 @@
     "stock": "Запасы",
     "calendar": "Календарь",
     "appointments": "События",
-    "photos": "Фотографии"
+    "photos": "Фотографии",
+    "weather": "Погода",
+    "commute": "Дорога"
   },
   "catalog": {
     "mealie": {
@@ -81,6 +83,22 @@
       "urlPlaceholder": "https://immich.mydomain.com",
       "keyLabel": "API-ключ",
       "keyPlaceholder": "Immich > Настройки аккаунта > API-ключи"
+    },
+    "wunderground": {
+      "tagline": "Ваша метеостанция",
+      "description": "Показывает на киоске текущие показания вашей собственной станции Weather Underground вместо регионального прогноза.",
+      "keyLabel": "Ключ API",
+      "keyPlaceholder": "На wunderground.com > Настройки аккаунта > Ключи API",
+      "stationLabel": "Идентификатор станции",
+      "stationPlaceholder": "IBROXB26"
+    },
+    "tomtom": {
+      "tagline": "Время в пути сейчас",
+      "description": "Показывает, сколько занимает каждая поездка сейчас, с учётом текущих пробок.",
+      "keyLabel": "Ключ API",
+      "keyPlaceholder": "На developer.tomtom.com",
+      "routesLabel": "Маршруты",
+      "routesPlaceholder": "По одному в строке: Keith | EH52 6GN | EH14 4AP | Heriot Watt"
     }
   },
   "outside": {

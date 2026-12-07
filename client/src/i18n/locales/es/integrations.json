@@ -27,7 +27,9 @@
     "stock": "Inventario",
     "calendar": "Calendario",
     "appointments": "Eventos",
-    "photos": "Fotos"
+    "photos": "Fotos",
+    "weather": "Tiempo",
+    "commute": "Trayectos"
   },
   "catalog": {
     "mealie": {
@@ -81,6 +83,22 @@
       "urlPlaceholder": "https://immich.midominio.com",
       "keyLabel": "Clave API",
       "keyPlaceholder": "Desde Immich > Ajustes de cuenta > Claves API"
+    },
+    "wunderground": {
+      "tagline": "Tu estación meteorológica",
+      "description": "Muestra en el kiosco las lecturas en directo de tu propia estación de Weather Underground, en lugar de una previsión regional.",
+      "keyLabel": "Clave API",
+      "keyPlaceholder": "Desde wunderground.com > Ajustes de la cuenta > Claves API",
+      "stationLabel": "ID de estación",
+      "stationPlaceholder": "IBROXB26"
+    },
+    "tomtom": {
+      "tagline": "Tiempos de trayecto en directo",
+      "description": "Muestra cuánto tarda ahora cada trayecto, con el tráfico actual.",
+      "keyLabel": "Clave API",
+      "keyPlaceholder": "Desde developer.tomtom.com",
+      "routesLabel": "Trayectos",
+      "routesPlaceholder": "Uno por línea: Keith | EH52 6GN | EH14 4AP | Heriot Watt"
     }
   },
   "outside": {

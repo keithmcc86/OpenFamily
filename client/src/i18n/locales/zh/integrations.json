@@ -27,7 +27,9 @@
     "stock": "库存",
     "calendar": "日历",
     "appointments": "日程",
-    "photos": "照片"
+    "photos": "照片",
+    "weather": "天气",
+    "commute": "通勤"
   },
   "catalog": {
     "mealie": {
@@ -81,6 +83,22 @@
       "urlPlaceholder": "https://immich.mydomain.com",
       "keyLabel": "API 密钥",
       "keyPlaceholder": "在 Immich > 账号设置 > API 密钥中获取"
+    },
+    "wunderground": {
+      "tagline": "你的气象站",
+      "description": "在看板上显示你自己的 Weather Underground 气象站的实时读数，而不是区域预报。",
+      "keyLabel": "API 密钥",
+      "keyPlaceholder": "来自 wunderground.com > 账户设置 > API 密钥",
+      "stationLabel": "气象站 ID",
+      "stationPlaceholder": "IBROXB26"
+    },
+    "tomtom": {
+      "tagline": "实时通勤时间",
+      "description": "显示每段通勤当前所需的时间，含实时路况。",
+      "keyLabel": "API 密钥",
+      "keyPlaceholder": "来自 developer.tomtom.com",
+      "routesLabel": "路线",
+      "routesPlaceholder": "每行一条：Keith | EH52 6GN | EH14 4AP | Heriot Watt"
     }
   },
   "outside": {

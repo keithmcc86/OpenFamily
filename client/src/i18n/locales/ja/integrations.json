@@ -27,7 +27,9 @@
     "stock": "在庫",
     "calendar": "カレンダー",
     "appointments": "予定",
-    "photos": "写真"
+    "photos": "写真",
+    "weather": "天気",
+    "commute": "通勤"
   },
   "catalog": {
     "mealie": {
@@ -81,6 +83,22 @@
       "urlPlaceholder": "https://immich.mydomain.com",
       "keyLabel": "APIキー",
       "keyPlaceholder": "Immich > Account settings > API keys から取得"
+    },
+    "wunderground": {
+      "tagline": "自宅の気象観測所",
+      "description": "地域の予報ではなく、自分の Weather Underground 観測所の実測値をキオスクに表示します。",
+      "keyLabel": "API キー",
+      "keyPlaceholder": "wunderground.com > アカウント設定 > API キー",
+      "stationLabel": "観測所 ID",
+      "stationPlaceholder": "IBROXB26"
+    },
+    "tomtom": {
+      "tagline": "リアルタイムの通勤時間",
+      "description": "現在の交通状況をふまえ、各通勤にかかる時間を表示します。",
+      "keyLabel": "API キー",
+      "keyPlaceholder": "developer.tomtom.com",
+      "routesLabel": "ルート",
+      "routesPlaceholder": "1行に1件: Keith | EH52 6GN | EH14 4AP | Heriot Watt"
     }
   },
   "outside": {

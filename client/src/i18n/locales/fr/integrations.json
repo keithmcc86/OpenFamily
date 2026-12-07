@@ -27,7 +27,9 @@
     "stock": "Stock",
     "calendar": "Calendrier",
     "appointments": "Rendez-vous",
-    "photos": "Photos"
+    "photos": "Photos",
+    "weather": "Météo",
+    "commute": "Trajets"
   },
   "catalog": {
     "mealie": {
@@ -81,6 +83,22 @@
       "urlPlaceholder": "https://immich.mondomaine.com",
       "keyLabel": "Clé API",
       "keyPlaceholder": "Depuis Immich > Paramètres du compte > Clés API"
+    },
+    "wunderground": {
+      "tagline": "Votre station météo",
+      "description": "Affiche sur le kiosque les relevés en direct de votre station Weather Underground, au lieu d'une prévision régionale.",
+      "keyLabel": "Clé API",
+      "keyPlaceholder": "Depuis wunderground.com > Paramètres du compte > Clés API",
+      "stationLabel": "Identifiant de station",
+      "stationPlaceholder": "IBROXB26"
+    },
+    "tomtom": {
+      "tagline": "Temps de trajet en direct",
+      "description": "Affiche la durée actuelle de chaque trajet, avec le trafic du moment.",
+      "keyLabel": "Clé API",
+      "keyPlaceholder": "Depuis developer.tomtom.com",
+      "routesLabel": "Trajets",
+      "routesPlaceholder": "Un par ligne : Keith | EH52 6GN | EH14 4AP | Heriot Watt"
     }
   },
   "outside": {

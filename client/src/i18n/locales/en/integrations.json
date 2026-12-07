@@ -27,7 +27,9 @@
     "stock": "Stock",
     "calendar": "Calendar",
     "appointments": "Appointments",
-    "photos": "Photos"
+    "photos": "Photos",
+    "weather": "Weather",
+    "commute": "Commute"
   },
   "catalog": {
     "mealie": {
@@ -81,6 +83,22 @@
       "urlPlaceholder": "https://immich.mydomain.com",
       "keyLabel": "API key",
       "keyPlaceholder": "From Immich > Account settings > API keys"
+    },
+    "wunderground": {
+      "tagline": "Your weather station",
+      "description": "Show the live readings from your own Weather Underground station on the kiosk, instead of a regional forecast.",
+      "keyLabel": "API key",
+      "keyPlaceholder": "From wunderground.com > Member settings > API keys",
+      "stationLabel": "Station ID",
+      "stationPlaceholder": "IBROXB26"
+    },
+    "tomtom": {
+      "tagline": "Live commute times",
+      "description": "Show how long each commute takes right now, with current traffic.",
+      "keyLabel": "API key",
+      "keyPlaceholder": "From developer.tomtom.com",
+      "routesLabel": "Routes",
+      "routesPlaceholder": "One per line: Keith | EH52 6GN | EH14 4AP | Heriot Watt"
     }
   },
   "outside": {

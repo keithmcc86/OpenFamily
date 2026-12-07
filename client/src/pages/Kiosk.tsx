@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-    Calendar, UtensilsCrossed, CheckSquare, Users, Maximize2, Minimize2, X, MapPin,
+    Calendar, UtensilsCrossed, CheckSquare, Users, Maximize2, Minimize2, X, MapPin, Car,
     Settings as SettingsIcon, ShoppingCart, Check, Undo2, Search, StickyNote,
     Sun, Moon, CloudSun, CloudMoon, Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning,
 } from 'lucide-react';
@@ -143,6 +143,46 @@ const fetchWeather = async (loc: KioskLocation): Promise<WeatherState> => {
 
 interface GeoResult { id: number; name: string; latitude: number; longitude: number; admin1?: string; country?: string }
 
+// ── The family's own weather station, and the commute (both read through the server) ──
+//
+// The station gives live readings from the garden and nothing else: no forecast and no
+// condition code. So Open-Meteo above stays for the forecast and the icon, and these
+// readings replace the temperature when a station is configured. The API keys live on
+// the server; the kiosk only ever sees the numbers.
+
+interface StationObservation {
+    stationId: string;
+    neighborhood: string | null;
+    observedAt: string;
+    tempC: number | null;
+    feelsLikeC: number | null;
+    dewPointC: number | null;
+    humidity: number | null;
+    windKph: number | null;
+    windGustKph: number | null;
+    windDir: number | null;
+    pressureMb: number | null;
+    precipTotalMm: number | null;
+    precipRateMm: number | null;
+    uv: number | null;
+}
+
+interface CommuteTime { name: string; toLabel: string; minutes: number; delayMinutes: number; km: number }
+
+const fetchStation = async (): Promise<StationObservation> => {
+    const r = await api.get<{ success: boolean; data: StationObservation }>('/integrations/weather-station/current');
+    return r.data;
+};
+
+const fetchCommute = async (): Promise<CommuteTime[]> => {
+    const r = await api.get<{ success: boolean; data: { times: CommuteTime[] } }>('/integrations/commute/times');
+    return r.data.times || [];
+};
+
+/** 72° → "ENE", for the wind line. */
+const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const compass = (deg: number): string => COMPASS[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
+
 // ── Photo background layer (gentle crossfade on mount) ──
 
 const PhotoLayer: React.FC<{ url: string }> = ({ url }) => {
@@ -177,6 +217,8 @@ const Kiosk: React.FC = () => {
     const [settings, setSettings] = useState<KioskSettings>(loadKioskSettings);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [weather, setWeather] = useState<WeatherState | null>(null);
+    const [station, setStation] = useState<StationObservation | null>(null);
+    const [commute, setCommute] = useState<CommuteTime[]>([]);
     const [photos, setPhotos] = useState<{ id: number; url: string }[]>([]);
     const photosRef = useRef(photos);
     photosRef.current = photos;
@@ -254,6 +296,24 @@ const Kiosk: React.FC = () => {
         const id = setInterval(load, 30 * 60_000);
         return () => clearInterval(id);
     }, [settings.location]);
+
+    // The family's own station — every 5 min (it reports every few minutes). A 404
+    // just means no station is configured, so the card quietly falls back to the
+    // forecast; any other failure is treated the same way rather than shown.
+    useEffect(() => {
+        const load = () => { fetchStation().then(setStation).catch(() => setStation(null)); };
+        load();
+        const id = setInterval(load, 5 * 60_000);
+        return () => clearInterval(id);
+    }, []);
+
+    // Commute — every 5 min, so the drive times are current without hammering the API.
+    useEffect(() => {
+        const load = () => { fetchCommute().then(setCommute).catch(() => setCommute([])); };
+        load();
+        const id = setInterval(load, 5 * 60_000);
+        return () => clearInterval(id);
+    }, []);
 
     // Screensaver: starts after the chosen time without a touch, a key or a
     // mouse movement. The open settings overlay counts as someone being there.
@@ -452,6 +512,10 @@ const Kiosk: React.FC = () => {
         'rounded-card border p-6',
         photoActive ? 'border-white/10 bg-card/80 backdrop-blur-md' : 'border-border bg-card'
     );
+    // The station is the better reading when it answers (it is in the garden, not a
+    // regional model); the forecast's current temperature is the fallback.
+    const liveTempC = station?.tempC ?? weather?.temp ?? null;
+
     const topButtonClass = cn(
         'rounded-input border p-2.5 transition-colors',
         photoActive
@@ -485,19 +549,32 @@ const Kiosk: React.FC = () => {
                     )}>{dateLabel}</p>
                 </div>
 
-                {/* Weather — only when a location is configured and the API answered */}
-                {weather && settings.location && (
+                {/* Weather — the station's reading when there is one, otherwise the
+                    forecast's. Shown as soon as either source answers. */}
+                {liveTempC !== null && (
                     <div className={cn(panelClass, 'hidden items-center gap-4 px-5 py-3 sm:flex')}>
-                        {weatherIcon(weather.code, weather.isDay, 'h-10 w-10 shrink-0 text-primary')}
+                        {weather
+                            ? weatherIcon(weather.code, weather.isDay, 'h-10 w-10 shrink-0 text-primary')
+                            : <Cloud className="h-10 w-10 shrink-0 text-primary" />}
                         <div>
                             <div className="font-serif text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-none tabular-nums">
-                                {inUnit(weather.temp, settings.temperatureUnit)}°
+                                {inUnit(liveTempC, settings.temperatureUnit)}°
                             </div>
                             <p className="mt-1 whitespace-nowrap text-caption text-muted-foreground">
-                                {settings.location.name} · ↑ {inUnit(weather.max, settings.temperatureUnit)}° ↓ {inUnit(weather.min, settings.temperatureUnit)}°
+                                {station?.neighborhood || settings.location?.name || station?.stationId}
+                                {weather && <> · ↑ {inUnit(weather.max, settings.temperatureUnit)}° ↓ {inUnit(weather.min, settings.temperatureUnit)}°</>}
                             </p>
+                            {station && (
+                                <p className="mt-0.5 whitespace-nowrap text-micro text-muted-foreground">
+                                    {station.humidity !== null && <>{station.humidity}% </>}
+                                    {station.windKph !== null && (
+                                        <>· {Math.round(station.windKph)} km/h{station.windDir !== null && <> {compass(station.windDir)}</>} </>
+                                    )}
+                                    {station.precipTotalMm !== null && <>· {station.precipTotalMm.toFixed(1)} mm</>}
+                                </p>
+                            )}
                         </div>
-                        {weather.hours.length > 0 && (
+                        {weather && weather.hours.length > 0 && (
                             <div className={cn('hidden items-center gap-4 border-l pl-4 xl:flex', photoActive ? 'border-white/10' : 'border-border')}>
                                 {weather.hours.map((h) => (
                                     <div key={h.time} className="flex flex-col items-center gap-1">
@@ -600,6 +677,32 @@ const Kiosk: React.FC = () => {
                             </ul>
                         )}
                     </section>
+
+                    {/* Commute — current drive times. Hidden entirely when no route is
+                        configured, so the grid does not carry an empty card. */}
+                    {commute.length > 0 && (
+                        <section className={panelClass}>
+                            <h2 className="mb-4 flex items-center gap-2.5 font-serif text-h2">
+                                <Car className="h-6 w-6 text-primary" /> {t('kiosk:commute')}
+                            </h2>
+                            <ul className="space-y-2.5">
+                                {commute.map((route) => (
+                                    <li key={`${route.name}-${route.toLabel}`} className="flex items-center gap-3">
+                                        <span className="shrink-0 font-medium">{route.name}</span>
+                                        <span className="min-w-0 flex-1 truncate text-muted-foreground">{route.toLabel}</span>
+                                        {route.delayMinutes > 0 && (
+                                            <span className="shrink-0 rounded-input bg-warning/10 px-2 py-0.5 text-caption tabular-nums text-warning">
+                                                +{route.delayMinutes}
+                                            </span>
+                                        )}
+                                        <span className="shrink-0 font-semibold tabular-nums">
+                                            {route.minutes} {t('kiosk:minutesShort')}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
 
                     {/* Who's where */}
                     <section className={panelClass}>

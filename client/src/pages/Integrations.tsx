@@ -173,6 +173,29 @@ const Integrations: React.FC = () => {
                 { key: 'apiKey', label: t('integrations:catalog.immich.keyLabel'), placeholder: t('integrations:catalog.immich.keyPlaceholder'), type: 'password' },
             ],
         },
+        {
+            // No base_url: these two talk to one fixed public API, which the server fills in.
+            id: 'wunderground',
+            name: 'Weather Underground',
+            tagline: t('integrations:catalog.wunderground.tagline'),
+            description: t('integrations:catalog.wunderground.description'),
+            syncs: [t('integrations:syncs.weather')],
+            fields: [
+                { key: 'apiKey', label: t('integrations:catalog.wunderground.keyLabel'), placeholder: t('integrations:catalog.wunderground.keyPlaceholder'), type: 'password' },
+                { key: 'station_id', label: t('integrations:catalog.wunderground.stationLabel'), placeholder: t('integrations:catalog.wunderground.stationPlaceholder'), type: 'text' },
+            ],
+        },
+        {
+            id: 'tomtom',
+            name: 'TomTom',
+            tagline: t('integrations:catalog.tomtom.tagline'),
+            description: t('integrations:catalog.tomtom.description'),
+            syncs: [t('integrations:syncs.commute')],
+            fields: [
+                { key: 'apiKey', label: t('integrations:catalog.tomtom.keyLabel'), placeholder: t('integrations:catalog.tomtom.keyPlaceholder'), type: 'password' },
+                { key: 'routes', label: t('integrations:catalog.tomtom.routesLabel'), placeholder: t('integrations:catalog.tomtom.routesPlaceholder'), type: 'text' },
+            ],
+        },
     ];
     const [integrations, setIntegrations] = useState<Integration[]>([]);
     const [loading, setLoading] = useState(true);

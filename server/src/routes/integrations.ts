@@ -15,10 +15,23 @@ import {
 import {
     testImmichConnection, syncImmich, fetchImmichRandomPhoto, listImmichAlbums, immichPhotoChoice, parseImmichPhotoChoice,
 } from '../services/integrations/immich';
+import { testWundergroundConnection, fetchStationObservation, cleanStationId } from '../services/integrations/wunderground';
+import { testTomTomConnection, fetchCommuteTimes, parseCommuteRoutes, MAX_COMMUTE_ROUTES } from '../services/integrations/tomtom';
 import { broadcast } from '../lib/broadcaster';
 
 const router = Router();
 router.use(authMiddleware);
+
+// Integrations that talk to one fixed public API rather than to a server the family
+// hosts. There is no base_url for the user to type, so supply the canonical one:
+// the column is NOT NULL, and it keeps the URL guard meaningful for these too.
+const FIXED_HOSTS: Record<string, string> = {
+    wunderground: 'https://api.weather.com',
+    tomtom: 'https://api.tomtom.com',
+};
+
+const resolveBaseUrl = (type: string, baseUrl?: string): string =>
+    (baseUrl && baseUrl.trim()) || FIXED_HOSTS[type] || '';
 
 // GET /api/integrations
 router.get('/', async (req: AuthRequest, res) => {
@@ -60,6 +73,59 @@ router.get('/immich/photo', async (req: AuthRequest, res) => {
             return res.status(400).json({ success: false, error: e.message });
         }
         res.status(502).json({ success: false, error: 'Immich indisponible' });
+    }
+});
+
+// GET /api/integrations/weather-station/current - the family's own weather station,
+// read through us so the Weather Underground API key never reaches the browser.
+// Any member can read it: it is what the kiosk and the home page show.
+router.get('/weather-station/current', async (req: AuthRequest, res) => {
+    try {
+        const result = await query(
+            `SELECT encrypted_credentials, config FROM integrations
+             WHERE family_id = $1 AND type = 'wunderground'`,
+            [req.userId]
+        );
+        const integ = result.rows[0] as { encrypted_credentials: string | null; config: Record<string, unknown> | null } | undefined;
+        if (!integ) {
+            return res.status(404).json({ success: false, error: 'Aucune station meteo configuree' });
+        }
+
+        const observation = await fetchStationObservation(integ.encrypted_credentials, integ.config || {});
+        // Observations update every few minutes; let a proxy hold it briefly but
+        // never longer, so the kiosk is not showing yesterday's weather.
+        res.set('Cache-Control', 'private, max-age=60');
+        res.json({ success: true, data: observation });
+    } catch (e) {
+        if (e instanceof UnsafeUrlError) {
+            return res.status(400).json({ success: false, error: e.message });
+        }
+        res.status(502).json({ success: false, error: e instanceof Error ? e.message : 'Station meteo indisponible' });
+    }
+});
+
+// GET /api/integrations/commute/times - current drive times for the family's
+// commutes (TomTom). The API key stays here.
+router.get('/commute/times', async (req: AuthRequest, res) => {
+    try {
+        const result = await query(
+            `SELECT encrypted_credentials, config FROM integrations
+             WHERE family_id = $1 AND type = 'tomtom'`,
+            [req.userId]
+        );
+        const integ = result.rows[0] as { encrypted_credentials: string | null; config: Record<string, unknown> | null } | undefined;
+        if (!integ) {
+            return res.status(404).json({ success: false, error: 'Aucun trajet configure' });
+        }
+
+        const { times, failed } = await fetchCommuteTimes(integ.encrypted_credentials, integ.config || {});
+        res.set('Cache-Control', 'private, max-age=120');
+        res.json({ success: true, data: { times, failed } });
+    } catch (e) {
+        if (e instanceof UnsafeUrlError) {
+            return res.status(400).json({ success: false, error: e.message });
+        }
+        res.status(502).json({ success: false, error: e instanceof Error ? e.message : 'Trajets indisponibles' });
     }
 });
 
@@ -324,7 +390,7 @@ router.post('/tandoor/meal-plan/import', requireParent, async (req: AuthRequest,
 // POST /api/integrations/test - test without saving
 router.post('/test', requireParent, async (req: AuthRequest, res) => {
     const { type, base_url, apiKey, token, ha_entity_id } = req.body as Record<string, string>;
-    const cleanUrl = (base_url || '').replace(/\/$/, '');
+    const cleanUrl = resolveBaseUrl(type, base_url).replace(/\/$/, '');
 
     try {
         await assertSafeIntegrationUrl(cleanUrl);
@@ -337,6 +403,8 @@ router.post('/test', requireParent, async (req: AuthRequest, res) => {
             case 'grocy':         result = await testGrocyConnection(cleanUrl, apiKey); break;
             case 'nextcloud':     result = await testNextcloudConnection(cleanUrl, (req.body as Record<string, string>).username, (req.body as Record<string, string>).password); break;
             case 'immich':        result = await testImmichConnection(cleanUrl, apiKey); break;
+            case 'wunderground':  result = await testWundergroundConnection(apiKey, (req.body as Record<string, string>).station_id); break;
+            case 'tomtom':        result = await testTomTomConnection(apiKey, (req.body as { routes?: unknown }).routes); break;
             default:              result = { success: false, message: "Type d'integration inconnu" };
         }
         res.json(result);
@@ -349,7 +417,8 @@ router.post('/test', requireParent, async (req: AuthRequest, res) => {
 router.post('/', requireParent, async (req: AuthRequest, res) => {
     const { type, base_url, display_name, config: configFromBody, apiKey, token, username, password, ha_entity_id } = req.body as Record<string, string> & { config?: object };
 
-    if (!type || !base_url) {
+    const resolvedBaseUrl = resolveBaseUrl(type, base_url);
+    if (!type || !resolvedBaseUrl) {
         return res.status(400).json({ success: false, error: 'type et base_url sont requis' });
     }
 
@@ -367,9 +436,31 @@ router.post('/', requireParent, async (req: AuthRequest, res) => {
         return res.status(400).json({ success: false, error: TOO_MANY_TODO_ENTITIES });
     }
     if (todoEntityIds.length > 0) extraConfig.ha_entity_id = todoEntityIds.join(', ');
-    const config = Object.keys(extraConfig).length > 0 ? { ...(configFromBody || {}), ...extraConfig } : (configFromBody || {});
+    let config: Record<string, unknown> = Object.keys(extraConfig).length > 0
+        ? { ...(configFromBody || {}), ...extraConfig }
+        : ((configFromBody as Record<string, unknown>) || {});
 
-    const cleanUrl = base_url.replace(/\/$/, '');
+    // Normalise the config of the fixed-host integrations, so nothing unusable and
+    // nothing unbounded is stored: a station id is alphanumeric, and the commute
+    // routes are clamped to MAX_COMMUTE_ROUTES well-formed entries.
+    if (type === 'wunderground') {
+        const stationId = cleanStationId(String((req.body as Record<string, string>).station_id || config.station_id || ''));
+        if (!stationId) {
+            return res.status(400).json({ success: false, error: 'station_id est requis' });
+        }
+        config = { ...config, station_id: stationId };
+    } else if (type === 'tomtom') {
+        const routes = parseCommuteRoutes((req.body as { routes?: unknown }).routes ?? config.routes);
+        if (routes.length === 0) {
+            return res.status(400).json({ success: false, error: 'au moins un trajet est requis' });
+        }
+        if (Array.isArray((req.body as { routes?: unknown }).routes) && ((req.body as { routes: unknown[] }).routes).length > MAX_COMMUTE_ROUTES) {
+            return res.status(400).json({ success: false, error: `${MAX_COMMUTE_ROUTES} trajets au maximum` });
+        }
+        config = { ...config, routes };
+    }
+
+    const cleanUrl = resolvedBaseUrl.replace(/\/$/, '');
 
     // Validate the URL at save time (it is validated again at every use).
     try {

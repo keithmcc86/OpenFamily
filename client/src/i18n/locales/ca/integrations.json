@@ -27,7 +27,9 @@
     "stock": "Estoc",
     "calendar": "Calendari",
     "appointments": "Cites",
-    "photos": "Fotos"
+    "photos": "Fotos",
+    "weather": "Temps",
+    "commute": "Trajectes"
   },
   "catalog": {
     "mealie": {
@@ -81,6 +83,22 @@
       "urlPlaceholder": "https://immich.mydomain.com",
       "keyLabel": "Clau de l'API",
       "keyPlaceholder": "de Immich > compte configuració > API keys"
+    },
+    "wunderground": {
+      "tagline": "La teva estació meteorològica",
+      "description": "Mostra al quiosc les lectures en directe de la teva pròpia estació de Weather Underground, en lloc d'una previsió regional.",
+      "keyLabel": "Clau API",
+      "keyPlaceholder": "Des de wunderground.com > Configuració del compte > Claus API",
+      "stationLabel": "ID d'estació",
+      "stationPlaceholder": "IBROXB26"
+    },
+    "tomtom": {
+      "tagline": "Temps de trajecte en directe",
+      "description": "Mostra quant triga ara cada trajecte, amb el trànsit actual.",
+      "keyLabel": "Clau API",
+      "keyPlaceholder": "Des de developer.tomtom.com",
+      "routesLabel": "Trajectes",
+      "routesPlaceholder": "Un per línia: Keith | EH52 6GN | EH14 4AP | Heriot Watt"
     }
   },
   "outside": {

@@ -27,7 +27,9 @@
     "stock": "Vorrat",
     "calendar": "Kalender",
     "appointments": "Termine",
-    "photos": "Fotos"
+    "photos": "Fotos",
+    "weather": "Wetter",
+    "commute": "Arbeitsweg"
   },
   "catalog": {
     "mealie": {
@@ -81,6 +83,22 @@
       "urlPlaceholder": "https://immich.meinedomain.de",
       "keyLabel": "API-Schlüssel",
       "keyPlaceholder": "Aus Immich > Kontoeinstellungen > API-Schlüssel"
+    },
+    "wunderground": {
+      "tagline": "Ihre Wetterstation",
+      "description": "Zeigt auf dem Kiosk die Live-Messwerte Ihrer eigenen Weather-Underground-Station anstelle einer regionalen Vorhersage.",
+      "keyLabel": "API-Schlüssel",
+      "keyPlaceholder": "Von wunderground.com > Kontoeinstellungen > API-Schlüssel",
+      "stationLabel": "Stations-ID",
+      "stationPlaceholder": "IBROXB26"
+    },
+    "tomtom": {
+      "tagline": "Aktuelle Fahrzeiten",
+      "description": "Zeigt, wie lange jeder Weg gerade dauert, mit aktuellem Verkehr.",
+      "keyLabel": "API-Schlüssel",
+      "keyPlaceholder": "Von developer.tomtom.com",
+      "routesLabel": "Strecken",
+      "routesPlaceholder": "Eine pro Zeile: Keith | EH52 6GN | EH14 4AP | Heriot Watt"
     }
   },
   "outside": {
