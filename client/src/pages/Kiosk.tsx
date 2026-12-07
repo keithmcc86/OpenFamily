@@ -170,12 +170,12 @@ interface StationObservation {
 interface CommuteTime { name: string; toLabel: string; minutes: number; delayMinutes: number; km: number }
 
 const fetchStation = async (): Promise<StationObservation> => {
-    const r = await api.get<{ success: boolean; data: StationObservation }>('/integrations/weather-station/current');
+    const r = await api.get<{ success: boolean; data: StationObservation }>('/api/integrations/weather-station/current');
     return r.data;
 };
 
 const fetchCommute = async (): Promise<CommuteTime[]> => {
-    const r = await api.get<{ success: boolean; data: { times: CommuteTime[] } }>('/integrations/commute/times');
+    const r = await api.get<{ success: boolean; data: { times: CommuteTime[] } }>('/api/integrations/commute/times');
     return r.data.times || [];
 };
 

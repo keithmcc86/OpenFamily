@@ -527,6 +527,23 @@ router.post('/:id/sync', requireParent, async (req: AuthRequest, res) => {
                 case 'grocy':         syncResult = await syncGrocy(integ.id, req.userId!, integ.base_url, integ.encrypted_credentials); break;
                 case 'nextcloud':     syncResult = await syncNextcloud(integ.id, req.userId!, integ.base_url, integ.encrypted_credentials, integ.config || {}); break;
                 case 'immich':        syncResult = await syncImmich(integ.id, req.userId!, integ.base_url, integ.encrypted_credentials); break;
+                // Nothing to import for these two: the kiosk reads them live, every
+                // few minutes. Syncing them is a health check instead, so a refused
+                // key or a station that stopped reporting says so here, rather than
+                // only by a card quietly staying empty on the wall.
+                case 'wunderground': {
+                    await fetchStationObservation(integ.encrypted_credentials, integ.config || {});
+                    syncResult = { imported: 0, errors: 0 };
+                    break;
+                }
+                case 'tomtom': {
+                    const { times, failed } = await fetchCommuteTimes(integ.encrypted_credentials, integ.config || {});
+                    // Every route failing is the integration failing; some of them
+                    // failing is reported without taking the rest down with it.
+                    if (times.length === 0 && failed.length > 0) throw new Error(failed[0].error);
+                    syncResult = { imported: 0, errors: failed.length };
+                    break;
+                }
                 default: throw new Error('Type inconnu');
             }
 
