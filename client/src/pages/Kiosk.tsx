@@ -561,10 +561,18 @@ const Kiosk: React.FC = () => {
                         {/* Deliberately larger than the hourly icons: this is the one
                             read from across the kitchen. Scales with the card, like
                             the temperature beside it. */}
+                        {/* Neutral, not text-primary: the cloud is drawn in currentColor
+                            so it can follow the theme, and this theme's primary is a
+                            rose red, which made for a red cloud. Grey in both light and
+                            dark, white over a photo background. Sun, moon, rain, snow
+                            and the bolt keep their own colours either way. */}
                         <AnimatedWeatherIcon
                             code={weather?.code ?? 3}
                             isDay={weather?.isDay ?? true}
-                            className="h-[clamp(5.5rem,10.94vw,8.63rem)] w-[clamp(5.5rem,10.94vw,8.63rem)] shrink-0 text-primary"
+                            className={cn(
+                                'h-[clamp(5.5rem,10.94vw,8.63rem)] w-[clamp(5.5rem,10.94vw,8.63rem)] shrink-0',
+                                photoActive ? 'text-white' : 'text-muted-foreground'
+                            )}
                         />
                         <div>
                             <div className="font-serif text-[clamp(2.5rem,4.69vw,3.75rem)] font-semibold leading-none tabular-nums">
