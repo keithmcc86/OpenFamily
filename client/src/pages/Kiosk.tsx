@@ -6,6 +6,7 @@ import {
     Settings as SettingsIcon, ShoppingCart, Check, Undo2, Search, StickyNote,
     Sun, Moon, CloudSun, CloudMoon, Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning,
 } from 'lucide-react';
+import { AnimatedWeatherIcon } from '../components/app/AnimatedWeatherIcon';
 import { api } from '../lib/api';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { useAuth } from '../contexts/AuthContext';
@@ -553,9 +554,14 @@ const Kiosk: React.FC = () => {
                     forecast's. Shown as soon as either source answers. */}
                 {liveTempC !== null && (
                     <div className={cn(panelClass, 'hidden items-center gap-4 px-5 py-3 sm:flex')}>
-                        {weather
-                            ? weatherIcon(weather.code, weather.isDay, 'h-10 w-10 shrink-0 text-primary')
-                            : <Cloud className="h-10 w-10 shrink-0 text-primary" />}
+                        {/* Deliberately larger than the hourly icons: this is the one
+                            read from across the kitchen. Scales with the card, like
+                            the temperature beside it. */}
+                        <AnimatedWeatherIcon
+                            code={weather?.code ?? 3}
+                            isDay={weather?.isDay ?? true}
+                            className="h-[clamp(3.5rem,7vw,5.5rem)] w-[clamp(3.5rem,7vw,5.5rem)] shrink-0 text-primary"
+                        />
                         <div>
                             <div className="font-serif text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-none tabular-nums">
                                 {inUnit(liveTempC, settings.temperatureUnit)}°
