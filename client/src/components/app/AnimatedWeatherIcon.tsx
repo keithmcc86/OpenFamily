@@ -123,8 +123,12 @@ const BOUNDS: Record<Condition, [number, number, number]> = {
  * crowds the card and reads as too heavy next to the temperature, so the box is
  * opened out around it to leave a margin. Lower this to draw smaller, raise it
  * to draw bigger: every condition moves together and stays centred.
+ *
+ * 0.54 rather than a rounder number because the card grew by a quarter at the
+ * same time as the drawing was asked to come down a tenth: 0.75 × 0.9 ÷ 1.25.
+ * Scale the card again and this wants recomputing, or the drawing grows with it.
  */
-const FILL = 0.75;
+const FILL = 0.54;
 
 const viewBoxFor = (condition: Condition): string => {
     const [x, y, size] = BOUNDS[condition];

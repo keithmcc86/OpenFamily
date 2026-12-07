@@ -557,25 +557,25 @@ const Kiosk: React.FC = () => {
                     read from further away than anything else here. Every measurement
                     in it is the earlier one × 1.25. */}
                 {liveTempC !== null && (
-                    <div className={cn(panelClass, 'hidden items-center gap-5 px-6 py-4 sm:flex')}>
+                    <div className={cn(panelClass, 'hidden items-center gap-6 px-[1.875rem] py-5 sm:flex')}>
                         {/* Deliberately larger than the hourly icons: this is the one
                             read from across the kitchen. Scales with the card, like
                             the temperature beside it. */}
                         <AnimatedWeatherIcon
                             code={weather?.code ?? 3}
                             isDay={weather?.isDay ?? true}
-                            className="h-[clamp(4.4rem,8.75vw,6.9rem)] w-[clamp(4.4rem,8.75vw,6.9rem)] shrink-0 text-primary"
+                            className="h-[clamp(5.5rem,10.94vw,8.63rem)] w-[clamp(5.5rem,10.94vw,8.63rem)] shrink-0 text-primary"
                         />
                         <div>
-                            <div className="font-serif text-[clamp(2rem,3.75vw,3rem)] font-semibold leading-none tabular-nums">
+                            <div className="font-serif text-[clamp(2.5rem,4.69vw,3.75rem)] font-semibold leading-none tabular-nums">
                                 {inUnit(liveTempC, settings.temperatureUnit)}°
                             </div>
-                            <p className="mt-1 whitespace-nowrap text-body text-muted-foreground">
+                            <p className="mt-1 whitespace-nowrap text-[1.25rem] leading-snug text-muted-foreground">
                                 {station?.neighborhood || settings.location?.name || station?.stationId}
                                 {weather && <> · ↑ {inUnit(weather.max, settings.temperatureUnit)}° ↓ {inUnit(weather.min, settings.temperatureUnit)}°</>}
                             </p>
                             {station && (
-                                <p className="mt-0.5 whitespace-nowrap text-caption text-muted-foreground">
+                                <p className="mt-0.5 whitespace-nowrap text-[1.1rem] leading-snug text-muted-foreground">
                                     {station.humidity !== null && <>{station.humidity}% </>}
                                     {station.windKph !== null && (
                                         <>· {Math.round(station.windKph)} km/h{station.windDir !== null && <> {compass(station.windDir)}</>} </>
@@ -585,13 +585,13 @@ const Kiosk: React.FC = () => {
                             )}
                         </div>
                         {weather && weather.hours.length > 0 && (
-                            <div className={cn('hidden items-center gap-5 border-l pl-5 xl:flex', photoActive ? 'border-white/10' : 'border-border')}>
+                            <div className={cn('hidden items-center gap-6 border-l pl-6 xl:flex', photoActive ? 'border-white/10' : 'border-border')}>
                                 {weather.hours.map((h) => (
                                     <div key={h.time} className="flex flex-col items-center gap-1">
                                         <span className="whitespace-nowrap text-micro text-muted-foreground">
                                             {new Intl.DateTimeFormat(intlLocale(), { hour: 'numeric' }).format(new Date(h.time))}
                                         </span>
-                                        {weatherIcon(h.code, true, 'h-5 w-5 text-muted-foreground')}
+                                        {weatherIcon(h.code, true, 'h-6 w-6 text-muted-foreground')}
                                         <span className="text-caption tabular-nums">{inUnit(h.temp, settings.temperatureUnit)}°</span>
                                     </div>
                                 ))}
