@@ -40,10 +40,16 @@ interface KioskSettings {
     /** Minutes without a touch before the screensaver starts; 0 = never. */
     screensaverMinutes: number;
     screensaverStyle: ScreensaverStyle;
+    /** Multiplies every text size on this screen. 1 = the sizes as designed. */
+    textScale: number;
 }
 
 // The delays offered in the display settings, in minutes; 0 is "off".
 const SCREENSAVER_DELAYS = [0, 1, 5, 15, 30, 60];
+
+// Offered in the display settings. A kiosk is read from a distance that depends
+// on the room, not on the screen, so this is per device like the rest of them.
+const TEXT_SCALES = [0.8, 0.9, 1, 1.1, 1.25];
 
 const SETTINGS_KEY = 'openfamily.kioskSettings';
 
@@ -76,6 +82,7 @@ const loadKioskSettings = (): KioskSettings => {
                     ? (parsed.screensaverMinutes as number)
                     : 0,
                 screensaverStyle: parsed.screensaverStyle === 'clock' ? 'clock' : 'photos',
+                textScale: TEXT_SCALES.includes(parsed.textScale as number) ? (parsed.textScale as number) : 1,
             };
         }
     } catch { /* corrupted settings → defaults */ }
@@ -85,6 +92,7 @@ const loadKioskSettings = (): KioskSettings => {
         temperatureUnit: defaultTemperatureUnit(),
         screensaverMinutes: 0,
         screensaverStyle: 'photos',
+        textScale: 1,
     };
 };
 
@@ -525,7 +533,10 @@ const Kiosk: React.FC = () => {
     );
 
     return (
-        <div className="relative min-h-screen bg-background text-foreground">
+        <div
+            className="kiosk-text relative min-h-screen bg-background text-foreground"
+            style={{ '--kiosk-text-scale': settings.textScale } as React.CSSProperties}
+        >
             {/* Immich photo background (soft, dimmed, behind everything) */}
             {photoActive && (
                 <div className="fixed inset-0 z-0" aria-hidden="true">
@@ -539,13 +550,13 @@ const Kiosk: React.FC = () => {
             <header className="flex flex-wrap items-end justify-between gap-4 px-6 pt-6 lg:px-12 lg:pt-10">
                 <div>
                     <div className={cn(
-                        'font-serif text-[clamp(3rem,9vw,7rem)] font-semibold leading-none tracking-tight tabular-nums',
+                        'kiosk-clock font-serif font-semibold leading-none tracking-tight tabular-nums',
                         photoActive && 'text-white drop-shadow-md'
                     )}>
                         {clock}
                     </div>
                     <p className={cn(
-                        'mt-2 text-[clamp(1rem,2.2vw,1.6rem)] capitalize',
+                        'kiosk-date mt-2 capitalize',
                         photoActive ? 'text-white/85' : 'text-muted-foreground'
                     )}>{dateLabel}</p>
                 </div>
@@ -575,15 +586,15 @@ const Kiosk: React.FC = () => {
                             )}
                         />
                         <div>
-                            <div className="font-serif text-[clamp(2.5rem,4.69vw,3.75rem)] font-semibold leading-none tabular-nums">
+                            <div className="kiosk-temp font-serif font-semibold leading-none tabular-nums">
                                 {inUnit(liveTempC, settings.temperatureUnit)}°
                             </div>
-                            <p className="mt-1 whitespace-nowrap text-[1.25rem] leading-snug text-muted-foreground">
+                            <p className="kiosk-wx-place mt-1 whitespace-nowrap leading-snug text-muted-foreground">
                                 {station?.neighborhood || settings.location?.name || station?.stationId}
                                 {weather && <> · ↑ {inUnit(weather.max, settings.temperatureUnit)}° ↓ {inUnit(weather.min, settings.temperatureUnit)}°</>}
                             </p>
                             {station && (
-                                <p className="mt-0.5 whitespace-nowrap text-[1.1rem] leading-snug text-muted-foreground">
+                                <p className="kiosk-wx-read mt-0.5 whitespace-nowrap leading-snug text-muted-foreground">
                                     {station.humidity !== null && <>{station.humidity}% </>}
                                     {station.windKph !== null && (
                                         <>· {Math.round(station.windKph)} km/h{station.windDir !== null && <> {compass(station.windDir)}</>} </>
@@ -650,13 +661,13 @@ const Kiosk: React.FC = () => {
                                 <div key={a.occurrence_id || a.id} className="grid grid-cols-[auto_1fr] items-baseline gap-4 py-4">
                                     {/* One line, and the same width on every row, wider where the clock says AM or PM. */}
                                     <div
-                                        className="whitespace-nowrap font-serif text-[clamp(1.4rem,2.4vw,2rem)] tabular-nums text-muted-foreground"
+                                        className="kiosk-apt-time whitespace-nowrap font-serif tabular-nums text-muted-foreground"
                                         style={{ minWidth: wordyClock ? '4.6em' : '3.2em' }}
                                     >
                                         {hhmm(a.start_time)}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="truncate text-[clamp(1.2rem,2.2vw,1.9rem)] font-semibold">{a.title}</p>
+                                        <p className="kiosk-apt-title truncate font-semibold">{a.title}</p>
                                         <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
                                             {a.location && (
                                                 <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{a.location}</span>
@@ -960,6 +971,36 @@ const Kiosk: React.FC = () => {
                                         )}
                                     >
                                         {unit === 'celsius' ? '°C' : '°F'}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Text size — scales everything on this screen at once */}
+                        <div className="mt-6 flex items-center justify-between gap-4">
+                            <div>
+                                <p className="text-caption font-medium">{t('kiosk:displaySettings.textSize')}</p>
+                                <p className="mt-0.5 text-micro text-muted-foreground">{t('kiosk:displaySettings.textSizeHint')}</p>
+                            </div>
+                            <div
+                                role="group"
+                                aria-label={t('kiosk:displaySettings.textSize')}
+                                className="flex shrink-0 items-center gap-1 rounded-input border border-border p-0.5"
+                            >
+                                {TEXT_SCALES.map((scale) => (
+                                    <button
+                                        key={scale}
+                                        type="button"
+                                        aria-pressed={settings.textScale === scale}
+                                        onClick={() => setSettings((st) => ({ ...st, textScale: scale }))}
+                                        className={cn(
+                                            'min-w-[3rem] rounded px-2 py-2 text-body transition-colors',
+                                            settings.textScale === scale
+                                                ? 'bg-primary-soft font-medium text-primary'
+                                                : 'text-muted-foreground active:bg-surface-2'
+                                        )}
+                                    >
+                                        {Math.round(scale * 100)}%
                                     </button>
                                 ))}
                             </div>

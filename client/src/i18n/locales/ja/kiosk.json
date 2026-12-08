@@ -28,6 +28,8 @@
     "noLocation": "この画面に天気を表示するには、地域を選んでください。",
     "change": "変更",
     "temperatureUnit": "温度の単位",
+    "textSize": "文字サイズ",
+    "textSizeHint": "この画面のすべてを拡大縮小します。この端末に保存されます。",
     "photoBackground": "写真の背景",
     "photoBackgroundHint": "ライブラリの写真をランダムに背景表示します。Immich連携を接続する必要があります。",
     "screensaver": "スクリーンセーバー",

@@ -273,3 +273,51 @@
 .ofwi-flake   { animation: ofwi-flake 3.2s linear infinite; }
 .ofwi-flash   { animation: ofwi-flash 4s ease-in-out infinite; }
 .ofwi-haze    { animation: ofwi-haze 9s ease-in-out infinite; }
+
+/* ── Kiosk text scale ─────────────────────────────────────────────────────────
+   One multiplier for every piece of text on the wall display, set per device in
+   the kiosk's own display settings.
+
+   It cannot be done by changing the root font size, the way data-text='large'
+   above tries to: the type scale compiles to fixed px, so a larger root moves
+   the spacing and leaves the text where it was. So the sizes are restated here
+   against the multiplier, scoped to the kiosk.
+
+   px rather than em on purpose: em would compound wherever one of these sits
+   inside another, and a caption inside a body would end up a different size
+   from a caption next to it. */
+.kiosk-text {
+  --kiosk-text-scale: 1;
+}
+
+.kiosk-text .text-micro {
+  font-size: calc(12px * var(--kiosk-text-scale));
+  line-height: calc(16px * var(--kiosk-text-scale));
+}
+.kiosk-text .text-caption {
+  font-size: calc(14px * var(--kiosk-text-scale));
+  line-height: calc(20px * var(--kiosk-text-scale));
+}
+.kiosk-text .text-body {
+  font-size: calc(16px * var(--kiosk-text-scale));
+  line-height: calc(24px * var(--kiosk-text-scale));
+}
+.kiosk-text .text-h2 {
+  font-size: calc(18px * var(--kiosk-text-scale));
+  line-height: calc(24px * var(--kiosk-text-scale));
+}
+.kiosk-text .text-h1 {
+  font-size: calc(22px * var(--kiosk-text-scale));
+  line-height: calc(28px * var(--kiosk-text-scale));
+}
+
+/* The sizes that scale with the screen keep their clamp and take the same
+   multiplier on top of it, so the clock stays fluid and still obeys the
+   setting. */
+.kiosk-clock     { font-size: calc(clamp(3rem, 9vw, 7rem) * var(--kiosk-text-scale)); }
+.kiosk-date      { font-size: calc(clamp(1rem, 2.2vw, 1.6rem) * var(--kiosk-text-scale)); }
+.kiosk-temp      { font-size: calc(clamp(2.5rem, 4.69vw, 3.75rem) * var(--kiosk-text-scale)); }
+.kiosk-apt-time  { font-size: calc(clamp(1.4rem, 2.4vw, 2rem) * var(--kiosk-text-scale)); }
+.kiosk-apt-title { font-size: calc(clamp(1.2rem, 2.2vw, 1.9rem) * var(--kiosk-text-scale)); }
+.kiosk-wx-place  { font-size: calc(1.25rem * var(--kiosk-text-scale)); }
+.kiosk-wx-read   { font-size: calc(1.1rem * var(--kiosk-text-scale)); }

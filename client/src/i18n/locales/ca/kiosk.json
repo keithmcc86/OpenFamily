@@ -28,6 +28,8 @@
     "noLocation": "Tria una ubicació per mostrar-hi el temps.",
     "change": "Canvia",
     "temperatureUnit": "Unitat de temperatura",
+    "textSize": "Mida del text",
+    "textSizeHint": "Escala tot el que hi ha en aquesta pantalla. Desat en aquest dispositiu.",
     "photoBackground": "Fons amb fotografies",
     "photoBackgroundHint": "Mostra com a fons fotos aleatòries de la teva biblioteca. Cal tenir connectada la integració d’Immich.",
     "screensaver": "Estalvi de pantalla",

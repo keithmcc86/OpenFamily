@@ -28,6 +28,8 @@
     "noLocation": "Wähle einen Ort, um auf dieser Anzeige das Wetter zu sehen.",
     "change": "Ändern",
     "temperatureUnit": "Temperatureinheit",
+    "textSize": "Textgröße",
+    "textSizeHint": "Skaliert alles auf diesem Bildschirm. Auf diesem Gerät gespeichert.",
     "photoBackground": "Fotohintergrund",
     "photoBackgroundHint": "Zeigt zufällige Fotos aus deiner Bibliothek als Hintergrund. Erfordert eine verbundene Immich-Integration.",
     "screensaver": "Bildschirmschoner",

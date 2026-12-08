@@ -28,6 +28,8 @@
     "noLocation": "Elige una ubicación para mostrar el tiempo en esta pantalla.",
     "change": "Cambiar",
     "temperatureUnit": "Unidad de temperatura",
+    "textSize": "Tamaño del texto",
+    "textSizeHint": "Escala todo lo que hay en esta pantalla. Guardado en este dispositivo.",
     "photoBackground": "Fondo con fotos",
     "photoBackgroundHint": "Muestra fotos aleatorias de tu biblioteca como fondo. Requiere una integración con Immich.",
     "screensaver": "Salvapantallas",
