@@ -79,3 +79,4 @@ docs/config.php
 
 # Play Store assets (icone, captures, fiche) : local uniquement
 store/
+.superpowers/
