@@ -19,6 +19,7 @@ import logger from './logger';
 import { safeFetch, readCappedBuffer } from './safeFetch';
 import { decryptCredentials } from '../utils/crypto';
 import { IcsEvent, IcsError, parseIcs } from './icsCalendar';
+import { matchFamilyMemberIds } from './calendarNameMatch';
 
 export const MAX_SUBSCRIPTIONS = 10;
 export const MAX_EVENTS_PER_SOURCE = 5000;
@@ -120,6 +121,10 @@ export async function storeEvents(
     }
 ): Promise<StoreResult> {
     const { userId, subscriptionId, color, memberIds, events } = options;
+    const members = (await client.query<{ id: string; name: string }>(
+        'SELECT id, name FROM family_members WHERE user_id = $1',
+        [userId]
+    )).rows;
     const existing = await client.query(
         `SELECT id, external_uid, external_hash FROM appointments
          WHERE user_id = $1 AND subscription_id IS NOT DISTINCT FROM $2 AND external_uid IS NOT NULL`,
@@ -168,6 +173,7 @@ export async function storeEvents(
             appointmentId = found.id;
             result.updated++;
         } else {
+            const taggedMemberIds = [...new Set([...memberIds, ...matchFamilyMemberIds(event.title, members)])];
             const inserted = await client.query(
                 `INSERT INTO appointments (
                     title, description, start_time, end_time, location, is_all_day,
@@ -175,7 +181,7 @@ export async function storeEvents(
                     user_id, subscription_id, external_uid, color, family_member_ids
                  ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb)
                  RETURNING id`,
-                [...fields, userId, subscriptionId, event.uid, color, JSON.stringify(memberIds)]
+                [...fields, userId, subscriptionId, event.uid, color, JSON.stringify(taggedMemberIds)]
             );
             appointmentId = inserted.rows[0].id;
             result.created++;
