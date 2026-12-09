@@ -45,6 +45,15 @@ describe('matchFamilyMemberIds', () => {
         expect(matchFamilyMemberIds('Dan - Dentist', [...members, { id: 'blank-id', name: '  ' }]))
             .toEqual(['dan-id']);
     });
+
+    it('does not match a name that is the start of a longer, unrelated word', () => {
+        expect(matchFamilyMemberIds('Annual Day Trip', members)).toEqual([]);
+        expect(matchFamilyMemberIds('Anniversary Ferry Timetable', members)).toEqual([]);
+    });
+
+    it('still matches a possessive form with an apostrophe', () => {
+        expect(matchFamilyMemberIds("Tom's Sports Day", members)).toEqual(['tom-id']);
+    });
 });
 
 describe('auto-tagging a newly synced appointment', () => {

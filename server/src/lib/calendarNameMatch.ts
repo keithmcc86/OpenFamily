@@ -13,17 +13,18 @@ export interface NamedFamilyMember {
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Ids of every member whose name appears at the start of a word in `title`
- * (case-insensitive). The name may be followed by more letters — "Leos
- * Birthday" still matches "Leo" — but never preceded by one, so
- * "Jordanhill" does not match "Dan".
+ * Ids of every member whose name appears as a whole word, or with a
+ * possessive "'s"/"s" tail, in `title` (case-insensitive) — "Leos
+ * Birthday" and "Tom's Sports Day" still match, but the name must
+ * never be preceded by a letter ("Jordanhill" does not match "Dan")
+ * nor followed by one ("Annual Day Trip" does not match "Ann").
  */
 export const matchFamilyMemberIds = (title: string, members: NamedFamilyMember[]): string[] =>
     members
         .filter((member) => {
             const name = member.name.trim();
             if (!name) return false;
-            const pattern = new RegExp(`(^|[^\\p{L}])${escapeRegExp(name)}`, 'iu');
+            const pattern = new RegExp(`(^|[^\\p{L}])${escapeRegExp(name)}(?:['’]?s)?(?![\\p{L}])`, 'iu');
             return pattern.test(title);
         })
         .map((member) => member.id);
