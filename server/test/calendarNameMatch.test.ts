@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { app, query, registerWithPassword, resetState, startSuite, stopSuite } from './helpers';
 import { matchFamilyMemberIds } from '../src/lib/calendarNameMatch';
+import { coreMigrations } from '../src/migrations/registry';
 
 const members = [
     { id: 'dan-id', name: 'Dan' },
@@ -10,6 +11,9 @@ const members = [
     { id: 'leo-id', name: 'Leo' },
     { id: 'ann-id', name: 'Ann' },
 ];
+
+beforeAll(startSuite);
+afterAll(stopSuite);
 
 describe('matchFamilyMemberIds', () => {
     it('matches a name at the start of the title', () => {
@@ -44,9 +48,6 @@ describe('matchFamilyMemberIds', () => {
 });
 
 describe('auto-tagging a newly synced appointment', () => {
-    beforeAll(startSuite);
-    afterAll(stopSuite);
-
     let owner: { token: string; user: { id: string } };
     let dan: string;
     let leo: string;
@@ -108,5 +109,40 @@ describe('auto-tagging a newly synced appointment', () => {
         await importIcs(changed);
         const row = await query("SELECT family_member_ids FROM appointments WHERE title = 'Dan - Dentist'");
         expect(row.rows[0].family_member_ids).toEqual([]);
+    });
+});
+
+describe('core/0019-calendar-name-match-backfill', () => {
+    it('adds matching family members to existing appointments, additively', async () => {
+        await resetState();
+        const owner = await registerWithPassword('owner2@example.org', 'correct-horse-1', 'Alex');
+        const member = async (name: string) => (await query(
+            "INSERT INTO family_members (user_id, name, color) VALUES ($1, $2, '#16A34A') RETURNING id",
+            [owner.user.id, name],
+        )).rows[0].id as string;
+        const dan = await member('Dan');
+        const tom = await member('Tom');
+        const appointment = async (title: string, existing: string[]) => (await query(
+            `INSERT INTO appointments (user_id, title, start_time, family_member_ids)
+             VALUES ($1, $2, now(), $3::jsonb) RETURNING id`,
+            [owner.user.id, title, JSON.stringify(existing)],
+        )).rows[0].id as string;
+
+        const untouched = await appointment('Tom - Football', []);
+        const alreadyTagged = await appointment('Fitness training', [tom]); // no name in title, manually set
+        const noMatch = await appointment('Jordanhill Swifts', []);
+        const multi = await appointment('Dan, Tom @ Dentist', [tom]); // Tom already set, Dan should be added
+
+        const migration = coreMigrations.find((m) => m.id === 'core/0019-calendar-name-match-backfill');
+        expect(migration).toBeDefined();
+        for (const statement of migration!.statements) {
+            await query(statement);
+        }
+
+        const idsOf = async (id: string) => (await query('SELECT family_member_ids FROM appointments WHERE id = $1', [id])).rows[0].family_member_ids;
+        expect(await idsOf(untouched)).toEqual([tom]);
+        expect(await idsOf(alreadyTagged)).toEqual([tom]);
+        expect(await idsOf(noMatch)).toEqual([]);
+        expect((await idsOf(multi)).sort()).toEqual([dan, tom].sort());
     });
 });

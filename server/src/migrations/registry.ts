@@ -390,4 +390,33 @@ export const coreMigrations: readonly Migration[] = [
             'ALTER TABLE users ADD COLUMN notify_task_assigned BOOLEAN NOT NULL DEFAULT true',
         ],
     },
+    {
+        // A synced calendar's own naming convention ("Dan - Dentist") already
+        // says who an appointment is for; from now on storeEvents reads it for a
+        // new appointment (calendarNameMatch.ts). This is the one-time catch-up
+        // for appointments that already existed: for each, union in every family
+        // member whose name matches the title at word start, case-insensitively,
+        // without removing any member already set. Unlike calendarNameMatch.ts,
+        // this does not escape regex metacharacters in names — a one-time fix
+        // for this data's plain-word names, not the general case.
+        id: 'core/0019-calendar-name-match-backfill',
+        statements: [
+            `UPDATE appointments a
+             SET family_member_ids = COALESCE(
+                 (
+                     SELECT jsonb_agg(DISTINCT elem)
+                     FROM (
+                         SELECT jsonb_array_elements(COALESCE(a.family_member_ids, '[]'::jsonb)) AS elem
+                         UNION
+                         SELECT to_jsonb(fm.id::text) AS elem
+                         FROM family_members fm
+                         WHERE fm.user_id = a.user_id
+                           AND length(trim(fm.name)) > 0
+                           AND a.title ~* ('(^|[^[:alpha:]])' || trim(fm.name))
+                     ) matched
+                 ),
+                 '[]'::jsonb
+             )`,
+        ],
+    },
 ];
