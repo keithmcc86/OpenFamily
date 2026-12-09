@@ -63,6 +63,42 @@ describe('describeKioskEvent', () => {
         expect(d.sourceName).toBe('Family');
     });
 
+    describe('a description written in HTML (Google Calendar web editor)', () => {
+        const desc = (description: string) =>
+            describeKioskEvent({ title: 'X', start_time: '2026-12-09T09:00:00', description }).description;
+
+        it('turns <br> into line breaks and drops the tags around words', () => {
+            expect(desc('<br><b>Name:</b> Dan  <br><b>Event:</b> Kids Club Fun Run'))
+                .toBe('Name: Dan\nEvent: Kids Club Fun Run');
+        });
+
+        it('puts each paragraph on its own line', () => {
+            expect(desc('<p>Dear Dan,</p><p>We look forward to seeing you.</p>'))
+                .toBe('Dear Dan,\nWe look forward to seeing you.');
+        });
+
+        it('keeps a link\'s text, drops its address markup, and keeps at most one blank line', () => {
+            expect(desc('Parking Booked<br> <br><br><a href="https://maps.app.goo.gl/x" target="_blank"><strong>Riverside Racecourse </strong></a>Mill Rd'))
+                .toBe('Parking Booked\n\nRiverside Racecourse Mill Rd');
+        });
+
+        it('lists items one per line with a bullet', () => {
+            expect(desc('<ul><li>Boots</li><li>Shin pads</li></ul>')).toBe('• Boots\n• Shin pads');
+        });
+
+        it('decodes entities after removing tags', () => {
+            expect(desc('Fish &amp; chips&nbsp;night &#39;24 &lt;b&gt;')).toBe("Fish & chips night '24 <b>");
+        });
+
+        it('leaves plain text with a < in it alone', () => {
+            expect(desc('Under 5s < 1 hour')).toBe('Under 5s < 1 hour');
+        });
+
+        it('treats a description of only tags as empty', () => {
+            expect(desc('<p><br></p>')).toBeNull();
+        });
+    });
+
     it('handles an event with no end time', () => {
         const d = describeKioskEvent({ title: 'X', start_time: '2026-12-09T09:00:00' });
         expect(d.endTime).toBeNull();
