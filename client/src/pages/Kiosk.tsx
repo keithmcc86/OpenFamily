@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
     Calendar, UtensilsCrossed, CheckSquare, Users, Maximize2, Minimize2, X, MapPin, Car,
-    Settings as SettingsIcon, ShoppingCart, Check, Undo2, Search, StickyNote,
+    Settings as SettingsIcon, ShoppingCart, Check, Undo2, Search, StickyNote, Clock, RefreshCw,
     Sun, Moon, CloudSun, CloudMoon, Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning,
 } from 'lucide-react';
 import { AnimatedWeatherIcon } from '../components/app/AnimatedWeatherIcon';
@@ -12,11 +12,16 @@ import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { useAuth } from '../contexts/AuthContext';
 import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
+import { describeKioskEvent } from '../lib/kioskEventDetail';
 import FamilyNotes, { type FamilyNote } from '../components/app/FamilyNotes';
 import KioskScreensaver, { type ScreensaverStyle } from '../components/app/KioskScreensaver';
 
 interface Member { id: string; name: string; color: string }
-interface Appointment { id: string; occurrence_id?: string; title: string; start_time: string; end_time?: string; location?: string; is_all_day?: boolean; kind?: 'birthday'; family_members_data?: Member[] }
+interface Appointment {
+    id: string; occurrence_id?: string; title: string; start_time: string; end_time?: string; location?: string;
+    is_all_day?: boolean; kind?: 'birthday'; family_members_data?: Member[];
+    description?: string | null; notes?: string | null; subscription_name?: string | null;
+}
 interface Task { id: string; title: string; is_completed: boolean; priority?: string; due_date?: string; points?: number; assigned_to_members?: Member[] }
 interface MealPlan { id: string; date: string; meal_type: string; custom_meal?: string; recipe?: { name: string } }
 interface PlanningEntry { id: string; family_member_id?: string; family_member_name: string; family_member_color: string; participants?: Member[]; excluded_dates?: string[]; schedule_type: string; title: string; day_of_week: number; start_time: string; end_time: string; location?: string }
@@ -225,6 +230,13 @@ const Kiosk: React.FC = () => {
     // Per-device settings + weather + photo background
     const [settings, setSettings] = useState<KioskSettings>(loadKioskSettings);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    // The event whose detail panel is open; read-only, Google is the source of truth.
+    const [detail, setDetail] = useState<Appointment | null>(null);
+    const [detailTouchedAt, setDetailTouchedAt] = useState(0);
+    const openDetail = (event: Appointment) => {
+        setDetail(event);
+        setDetailTouchedAt(Date.now());
+    };
     const [weather, setWeather] = useState<WeatherState | null>(null);
     const [station, setStation] = useState<StationObservation | null>(null);
     const [commute, setCommute] = useState<CommuteTime[]>([]);
@@ -328,7 +340,7 @@ const Kiosk: React.FC = () => {
     // mouse movement. The open settings overlay counts as someone being there.
     useEffect(() => {
         const delay = settings.screensaverMinutes * 60_000;
-        if (!delay || idle || settingsOpen) return undefined;
+        if (!delay || idle || settingsOpen || detail !== null) return undefined;
         let last = Date.now();
         const seen = () => { last = Date.now(); };
         const events = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
@@ -338,7 +350,20 @@ const Kiosk: React.FC = () => {
             window.clearInterval(id);
             events.forEach((name) => window.removeEventListener(name, seen));
         };
-    }, [settings.screensaverMinutes, idle, settingsOpen]);
+    }, [settings.screensaverMinutes, idle, settingsOpen, detail]);
+
+    // The detail panel never stays over the kitchen screen: it closes 30 s after
+    // the last touch inside it, and on Escape.
+    useEffect(() => {
+        if (!detail) return undefined;
+        const timer = window.setTimeout(() => setDetail(null), 30_000);
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDetail(null); };
+        window.addEventListener('keydown', onKey);
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [detail, detailTouchedAt]);
 
     // Immich photo background — new photo every ~2 min, crossfaded.
     // Errors (no integration, demo mode, server down) silently keep the plain background.
@@ -462,25 +487,32 @@ const Kiosk: React.FC = () => {
     // One day, two views (#158): the schedule lists appointments and planning
     // entries by time; "who's where" lists what has someone somewhere,
     // planning and appointments alike.
+    const planningAsAppointment = (p: PlanningEntry, date: string): Appointment => ({
+        id: `planning-${p.id}`,
+        title: p.title,
+        start_time: `${date}T${p.start_time.slice(0, 8)}`,
+        end_time: `${date}T${p.end_time.slice(0, 8)}`,
+        location: p.location,
+        family_members_data: peopleOf(p),
+    });
+
     const todayAppointments = useMemo(() => {
         const date = ymd(new Date());
-        const fromPlanning: Appointment[] = isModuleEnabled('planning') ? todayPlanning.map((p) => ({
-            id: `planning-${p.id}`,
-            title: p.title,
-            start_time: `${date}T${p.start_time.slice(0, 8)}`,
-            location: p.location,
-            family_members_data: peopleOf(p),
-        })) : [];
+        const fromPlanning: Appointment[] = isModuleEnabled('planning')
+            ? todayPlanning.map((p) => planningAsAppointment(p, date))
+            : [];
         return [...appointments, ...fromPlanning].sort((a, b) => a.start_time.localeCompare(b.start_time));
     }, [appointments, todayPlanning, isModuleEnabled]);
 
     const whereabouts = useMemo(() => {
+        const date = ymd(new Date());
         const rows = todayPlanning.map((p) => ({
             key: p.id,
             people: peopleOf(p),
             title: p.title,
             sortKey: p.start_time.slice(0, 8),
             when: `${formatTime(p.start_time)}–${formatTime(p.end_time)}`,
+            event: planningAsAppointment(p, date),
         }));
         for (const a of appointments) {
             const people = a.family_members_data || [];
@@ -492,6 +524,7 @@ const Kiosk: React.FC = () => {
                 title: a.title,
                 sortKey: allDay ? '' : a.start_time.slice(11, 19),
                 when: allDay ? t('kiosk:allDay') : a.end_time ? `${formatTime(a.start_time)}–${formatTime(a.end_time)}` : formatTime(a.start_time),
+                event: a,
             });
         }
         return rows.sort((x, y) => x.sortKey.localeCompare(y.sortKey));
@@ -658,7 +691,13 @@ const Kiosk: React.FC = () => {
                     ) : (
                         <div className="divide-y divide-border">
                             {todayAppointments.map((a) => (
-                                <div key={a.occurrence_id || a.id} className="grid grid-cols-[auto_1fr] items-baseline gap-4 py-4">
+                                <button
+                                    type="button"
+                                    key={a.occurrence_id || a.id}
+                                    aria-haspopup="dialog"
+                                    onClick={() => openDetail(a)}
+                                    className="grid w-full grid-cols-[auto_1fr] items-baseline gap-4 rounded-input py-4 text-left transition-colors active:bg-surface-2"
+                                >
                                     {/* One line, and the same width on every row, wider where the clock says AM or PM. */}
                                     <div
                                         className="kiosk-apt-time whitespace-nowrap font-serif tabular-nums text-muted-foreground"
@@ -680,7 +719,7 @@ const Kiosk: React.FC = () => {
                                             ))}
                                         </div>
                                     </div>
-                                </div>
+                                </button>
                             ))}
                         </div>
                     )}
@@ -743,7 +782,13 @@ const Kiosk: React.FC = () => {
                         ) : (
                             <ul className="space-y-2.5">
                                 {whereabouts.map((row) => (
-                                    <li key={row.key} className="flex items-center gap-3">
+                                    <li key={row.key}>
+                                        <button
+                                            type="button"
+                                            aria-haspopup="dialog"
+                                            onClick={() => openDetail(row.event)}
+                                            className="flex w-full items-center gap-3 rounded-input py-1 text-left transition-colors active:bg-surface-2"
+                                        >
                                         <span className="flex shrink-0 items-center -space-x-1">
                                             {row.people.map((person) => (
                                                 <span key={person.id} className="h-3 w-3 rounded-full ring-2 ring-card" style={{ backgroundColor: person.color }} />
@@ -752,6 +797,7 @@ const Kiosk: React.FC = () => {
                                         <span className="shrink-0 font-medium">{row.people.map((person) => person.name).join(', ')}</span>
                                         <span className="min-w-0 flex-1 truncate text-muted-foreground">{row.title}</span>
                                         {row.when && <span className="shrink-0 tabular-nums text-muted-foreground">{row.when}</span>}
+                                        </button>
                                     </li>
                                 ))}
                             </ul>
@@ -1091,6 +1137,83 @@ const Kiosk: React.FC = () => {
                     </div>
                 </div>
             )}
+
+            {/* Event detail (read-only) */}
+            {detail && (() => {
+                const d = describeKioskEvent(detail);
+                const day = (date: string) => new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+                    .format(new Date(`${date}T12:00:00`));
+                const when = d.allDay
+                    ? `${day(d.startDate)} · ${t('kiosk:allDay')}${d.endDate ? ` – ${day(d.endDate)}` : ''}`
+                    : `${day(d.startDate)} · ${formatTime(d.startTime)}${d.endTime ? ` – ${d.endDate ? `${day(d.endDate)} · ` : ''}${formatTime(d.endTime)}` : ''}`;
+                return (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setDetail(null)} />
+                        <div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="kiosk-detail-title"
+                            onPointerDown={() => setDetailTouchedAt(Date.now())}
+                            className="relative max-h-full w-full max-w-lg overflow-y-auto rounded-card border border-border bg-card p-6 shadow-lg"
+                        >
+                            <div className="mb-5 flex items-start justify-between gap-3">
+                                <h2 id="kiosk-detail-title" className="font-serif text-h1">{d.title}</h2>
+                                <button
+                                    type="button"
+                                    onClick={() => setDetail(null)}
+                                    aria-label={t('kiosk:detail.close')}
+                                    className="shrink-0 rounded-input p-2 text-muted-foreground active:bg-surface-2"
+                                >
+                                    <X className="h-6 w-6" />
+                                </button>
+                            </div>
+
+                            <div className="space-y-3 text-body">
+                                <p className="flex items-start gap-3">
+                                    <Clock className="mt-1 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                                    <span className="tabular-nums">{when}</span>
+                                </p>
+                                {d.location && (
+                                    <p className="flex items-start gap-3">
+                                        <MapPin className="mt-1 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                                        <span>{d.location}</span>
+                                    </p>
+                                )}
+                                {d.members.length > 0 && (
+                                    <div className="flex items-start gap-3">
+                                        <Users className="mt-1 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                                        <div className="flex flex-wrap gap-x-4 gap-y-1">
+                                            {d.members.map((m) => (
+                                                <span key={m.id} className="inline-flex items-center gap-1.5">
+                                                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: m.color }} />
+                                                    {m.name}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {d.description && (
+                                <p className="mt-5 whitespace-pre-line break-words text-body">{d.description}</p>
+                            )}
+                            {d.notes && (
+                                <div className="mt-5 rounded-input bg-surface-2 p-4">
+                                    <p className="mb-1 flex items-center gap-2 text-caption font-medium text-muted-foreground">
+                                        <StickyNote className="h-4 w-4" aria-hidden="true" /> {t('kiosk:detail.notes')}
+                                    </p>
+                                    <p className="whitespace-pre-line break-words text-body">{d.notes}</p>
+                                </div>
+                            )}
+                            {d.sourceName && (
+                                <p className="mt-5 flex items-center gap-2 text-caption text-muted-foreground">
+                                    <RefreshCw className="h-4 w-4" aria-hidden="true" /> {t('kiosk:detail.source', { name: d.sourceName })}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                );
+            })()}
 
             {idle && <KioskScreensaver style={settings.screensaverStyle} onWake={() => setIdle(false)} />}
         </div>

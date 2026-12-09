@@ -48,5 +48,10 @@
   },
   "screensaver": {
     "wake": "Touch the screen to bring the display back"
+  },
+  "detail": {
+    "close": "Close",
+    "notes": "Notes",
+    "source": "From {{name}}"
   }
 }

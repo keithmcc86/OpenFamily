@@ -48,5 +48,10 @@
   },
   "screensaver": {
     "wake": "画面に触れると表示が戻ります"
+  },
+  "detail": {
+    "close": "閉じる",
+    "notes": "メモ",
+    "source": "{{name}} から"
   }
 }

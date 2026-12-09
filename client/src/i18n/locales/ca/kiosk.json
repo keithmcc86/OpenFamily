@@ -48,5 +48,10 @@
   },
   "screensaver": {
     "wake": "Toca la pantalla per tornar"
+  },
+  "detail": {
+    "close": "Tanca",
+    "notes": "Notes",
+    "source": "Des de {{name}}"
   }
 }

@@ -48,5 +48,10 @@
   },
   "screensaver": {
     "wake": "Touchez l'écran pour retrouver l'affichage"
+  },
+  "detail": {
+    "close": "Fermer",
+    "notes": "Notes",
+    "source": "Depuis {{name}}"
   }
 }

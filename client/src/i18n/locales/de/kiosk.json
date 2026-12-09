@@ -48,5 +48,10 @@
   },
   "screensaver": {
     "wake": "Berühre den Bildschirm, um zur Anzeige zurückzukehren"
+  },
+  "detail": {
+    "close": "Schließen",
+    "notes": "Notizen",
+    "source": "Aus {{name}}"
   }
 }

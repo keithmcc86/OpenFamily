@@ -48,5 +48,10 @@
   },
   "screensaver": {
     "wake": "Toque na tela para voltar"
+  },
+  "detail": {
+    "close": "Fechar",
+    "notes": "Notas",
+    "source": "De {{name}}"
   }
 }

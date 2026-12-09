@@ -48,5 +48,10 @@
   },
   "screensaver": {
     "wake": "触摸屏幕即可返回"
+  },
+  "detail": {
+    "close": "关闭",
+    "notes": "备注",
+    "source": "来自 {{name}}"
   }
 }
