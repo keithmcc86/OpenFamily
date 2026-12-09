@@ -11,7 +11,8 @@
         "cap:sync": "npm run build:native && cap sync android",
         "android:open": "cap open android",
         "android:run": "npm run build:native && cap sync android && cap run android",
-        "check:i18n": "node scripts/check-i18n.mjs"
+        "check:i18n": "node scripts/check-i18n.mjs",
+        "test": "vitest run"
     },
     "dependencies": {
         "@capacitor/android": "^8.5.3",
