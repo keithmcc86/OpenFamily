@@ -3,12 +3,20 @@ import { query } from '../db';
 import { authMiddleware, requireParent, AuthRequest } from '../middleware/auth';
 import { parseStringArray, serializeStringArray, toNullIfEmpty } from '../lib/normalize';
 import { broadcast } from '../lib/broadcaster';
+import { checkAvatarDataUrl } from '../lib/avatarDataUrl';
 
 const router = Router();
 router.use(authMiddleware);
 
 const DEFAULT_ROLE = 'Autre';
 const DEFAULT_COLOR = '#FF4466';
+
+const avatarRefusal = (value: unknown): string | null => {
+    const verdict = checkAvatarDataUrl(value);
+    if (verdict === 'format') return 'Invalid image format';
+    if (verdict === 'size') return 'Image too large';
+    return null;
+};
 
 const isValidHexColor = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
 
@@ -72,6 +80,7 @@ const mapFamilyMember = (row: any) => {
         emergency_contact_phone: emergency.phone,
         notes: row.notes ?? row.medical_notes ?? null,
         linked_user_id: row.linked_user_id ?? null,
+        avatar_url: row.avatar_url ?? null,
         created_at: row.created_at,
         updated_at: row.updated_at,
     };
@@ -125,11 +134,17 @@ router.post('/', requireParent, async (req: AuthRequest, res) => {
             emergency_contact_name,
             emergency_contact_phone,
             notes,
+            avatar_url,
         } = req.body;
 
         const cleanedName = typeof name === 'string' ? name.trim() : '';
         if (!cleanedName) {
             return res.status(400).json({ success: false, error: 'Name is required' });
+        }
+
+        const avatarError = avatar_url === undefined ? null : avatarRefusal(avatar_url);
+        if (avatarError) {
+            return res.status(400).json({ success: false, error: avatarError });
         }
 
         const cleanedColor = typeof color === 'string' && color.trim() ? color.trim() : DEFAULT_COLOR;
@@ -159,7 +174,8 @@ router.post('/', requireParent, async (req: AuthRequest, res) => {
           emergency_contact_phone,
           emergency_contact,
           notes,
-          medical_notes
+          medical_notes,
+          avatar_url
         ) VALUES (
           $1,
           $2,
@@ -173,7 +189,8 @@ router.post('/', requireParent, async (req: AuthRequest, res) => {
           $10,
           $11,
           $12,
-          $13
+          $13,
+          $14
         ) RETURNING *`,
             [
                 req.userId,
@@ -189,6 +206,7 @@ router.post('/', requireParent, async (req: AuthRequest, res) => {
                 serializeEmergencyContact(emergencyName, emergencyPhone),
                 notesValue,
                 notesValue,
+                avatar_url ?? null,
             ]
         );
 
@@ -214,6 +232,7 @@ router.put('/:id', requireParent, async (req: AuthRequest, res) => {
             emergency_contact_name,
             emergency_contact_phone,
             notes,
+            avatar_url,
         } = req.body;
 
         const updates: string[] = [];
@@ -295,6 +314,14 @@ router.put('/:id', requireParent, async (req: AuthRequest, res) => {
             const notesValue = toNullIfEmpty(notes);
             pushUpdate('notes', notesValue);
             pushUpdate('medical_notes', notesValue);
+        }
+
+        if (avatar_url !== undefined) {
+            const avatarError = avatarRefusal(avatar_url);
+            if (avatarError) {
+                return res.status(400).json({ success: false, error: avatarError });
+            }
+            pushUpdate('avatar_url', avatar_url);
         }
 
         if (updates.length === 0) {
