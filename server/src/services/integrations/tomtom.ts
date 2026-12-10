@@ -3,7 +3,7 @@ import { safeFetch, readCappedText } from '../../lib/safeFetch';
 
 // Live commute times from the TomTom Routing API.
 //
-// Each route is a person and a destination ("Keith → Heriot Watt"). The kiosk shows
+// Each route is a person and a destination ("Alex → Office"). The kiosk shows
 // how long the drive takes right now, and how much of that is traffic. Outbound calls
 // go through safeFetch and the API key never reaches the browser.
 //
@@ -18,12 +18,12 @@ const TT_MAX_BYTES = 256 * 1024;
 export const MAX_COMMUTE_ROUTES = 6;
 
 export interface CommuteRoute {
-    /** Whose commute this is ("Keith"). */
+    /** Whose commute this is ("Alex"). */
     name: string;
     /** Postcode, or "lat,lon". */
     from: string;
     to: string;
-    /** What to call the destination on screen ("Heriot Watt"). */
+    /** What to call the destination on screen ("Office"). */
     toLabel?: string;
 }
 
@@ -51,7 +51,7 @@ const GEOCODE_CACHE_MAX = 200;
 
 const COORD_RE = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/;
 
-/** "Keith | EH52 6GN | EH14 4AP | Heriot Watt" lines → route objects. */
+/** "Alex | SW1A 1AA | EC2V 7HH | Office" lines → route objects. */
 function routesFromText(text: string): Record<string, string>[] {
     return text
         .split(/[\r\n;]+/)
@@ -151,7 +151,7 @@ async function routeSummary(apiKey: string, from: LatLon, to: LatLon): Promise<R
  * Routes come either from stored config (an array) or from the connection form,
  * which can only send text. The text form is one route per line:
  *
- *   Keith | EH52 6GN | EH14 4AP | Heriot Watt
+ *   Alex | SW1A 1AA | EC2V 7HH | Office
  *
  * (who, from, to, and what to call the destination — the last part optional).
  */

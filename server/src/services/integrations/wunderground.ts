@@ -17,7 +17,7 @@ const WU_MAX_BYTES = 64 * 1024;
 
 export interface StationObservation {
     stationId: string;
-    /** Where the station says it is, when it says ("Winchburgh"). */
+    /** Where the station says it is, when it says ("Riverside"). */
     neighborhood: string | null;
     observedAt: string;
     tempC: number | null;
