@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../lib/api';
-import { Plus, Edit2, Trash2, User, Phone, Heart, AlertTriangle, Users, Link2, Copy, LogOut, Crown, UserX, Check, UserPlus, Send, Clock, X } from 'lucide-react';
+import { Plus, Edit2, Trash2, User, Phone, Heart, AlertTriangle, Users, Link2, Copy, LogOut, Crown, UserX, Check, UserPlus, Send, Clock, X, Camera } from 'lucide-react';
 import { Card, CardContent, Button, Dialog, Input, Select, Textarea, Badge } from '../components/ui';
 import { DEFAULT_FAMILY_COLOR, FAMILY_COLOR_PRESETS } from '../design/colorPresets';
+import { MemberAvatar } from '../components/app/MemberAvatar';
+import { toSquarePhoto } from '../lib/squarePhoto';
 
 const COLOR_KEYS = ['coral', 'orange', 'yellow', 'green', 'cyan', 'blue', 'indigo', 'pink'];
 
@@ -21,6 +23,7 @@ interface FamilyMember {
     emergency_contact_phone?: string;
     notes?: string;
     linked_user_id?: string | null;
+    avatar_url?: string | null;
 }
 
 interface SharedAccount {
@@ -98,6 +101,7 @@ const Family: React.FC = () => {
         emergency_contact_phone: '',
         notes: '',
         linked_user_id: '',
+        avatar_url: null as string | null,
     });
 
     const isOwner = sharedAccounts.find((a) => a.id === user?.id)?.is_owner ?? true;
@@ -304,6 +308,22 @@ const Family: React.FC = () => {
         }
     };
 
+    const photoInputRef = useRef<HTMLInputElement>(null);
+    const [photoError, setPhotoError] = useState('');
+
+    const handlePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (photoInputRef.current) photoInputRef.current.value = '';
+        if (!file) return;
+        setPhotoError('');
+        try {
+            const photo = await toSquarePhoto(file);
+            setFormData((prev) => ({ ...prev, avatar_url: photo }));
+        } catch {
+            setPhotoError(t('family:photo.error'));
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
@@ -362,7 +382,9 @@ const Family: React.FC = () => {
             emergency_contact_phone: member.emergency_contact_phone || '',
             notes: member.notes || '',
             linked_user_id: member.linked_user_id || '',
+            avatar_url: member.avatar_url ?? null,
         });
+        setPhotoError('');
         setDialogOpen(true);
     };
 
@@ -379,7 +401,9 @@ const Family: React.FC = () => {
             emergency_contact_phone: '',
             notes: '',
             linked_user_id: '',
+            avatar_url: null,
         });
+        setPhotoError('');
     };
 
     const calculateAge = (birthdate: string) => {
@@ -435,12 +459,7 @@ const Family: React.FC = () => {
                         <Card key={member.id} className="hover:shadow-lg transition-shadow">
                             <CardContent className="p-6">
                                 <div className="flex items-start gap-4 mb-4">
-                                    <div
-                                        className="w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl font-bold flex-shrink-0"
-                                        style={{ backgroundColor: member.color }}
-                                    >
-                                        {member.name.charAt(0).toUpperCase()}
-                                    </div>
+                                    <MemberAvatar name={member.name} color={member.color} photo={member.avatar_url} size={64} />
                                     <div className="flex-1 min-w-0">
                                         <h3 className="text-body font-semibold truncate">{member.name}</h3>
                                         <Badge variant="primary" className="mt-1">
@@ -831,6 +850,38 @@ const Family: React.FC = () => {
                 description={t('family:dialog.description')}
             >
                 <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="flex items-center gap-4">
+                        <MemberAvatar
+                            name={formData.name || '?'}
+                            color={formData.color}
+                            photo={formData.avatar_url}
+                            size={64}
+                        />
+                        <div className="flex flex-wrap gap-2">
+                            <input
+                                ref={photoInputRef}
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => { void handlePhotoPick(e); }}
+                            />
+                            <Button type="button" variant="secondary" size="sm" onClick={() => photoInputRef.current?.click()}>
+                                <Camera className="mr-2 h-4 w-4" />
+                                {formData.avatar_url ? t('family:photo.change') : t('family:photo.add')}
+                            </Button>
+                            {formData.avatar_url && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setFormData((prev) => ({ ...prev, avatar_url: null }))}
+                                >
+                                    {t('family:photo.remove')}
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                    {photoError && <p className="text-caption text-destructive">{photoError}</p>}
                     <Input
                         label={t('family:form.name')}
                         value={formData.name}

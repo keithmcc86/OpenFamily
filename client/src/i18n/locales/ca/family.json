@@ -126,5 +126,11 @@
     "sendRequest": "No s’ha pogut enviar la sol·licitud.",
     "approve": "No s’ha pogut acceptar la sol·licitud.",
     "reject": "No s’ha pogut rebutjar la sol·licitud."
+  },
+  "photo": {
+    "add": "Afegeix una foto",
+    "change": "Canvia la foto",
+    "remove": "Treu la foto",
+    "error": "Aquest fitxer no es pot fer servir com a foto."
   }
 }

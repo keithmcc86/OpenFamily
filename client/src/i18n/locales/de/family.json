@@ -126,5 +126,11 @@
     "sendRequest": "Die Anfrage konnte nicht gesendet werden.",
     "approve": "Die Anfrage konnte nicht angenommen werden.",
     "reject": "Die Anfrage konnte nicht abgelehnt werden."
+  },
+  "photo": {
+    "add": "Foto hinzufügen",
+    "change": "Foto ändern",
+    "remove": "Foto entfernen",
+    "error": "Diese Datei kann nicht als Foto verwendet werden."
   }
 }

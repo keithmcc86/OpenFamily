@@ -126,5 +126,11 @@
     "sendRequest": "Unable to send the request.",
     "approve": "Unable to approve the request.",
     "reject": "Unable to reject the request."
+  },
+  "photo": {
+    "add": "Add photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "error": "That file couldn't be used as a photo."
   }
 }
