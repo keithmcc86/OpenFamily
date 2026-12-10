@@ -53,5 +53,9 @@
     "close": "Cerrar",
     "notes": "Notas",
     "source": "Desde {{name}}"
+  },
+  "people": {
+    "only": "Mostrar solo lo de {{name}}",
+    "group": "Miembros de la familia"
   }
 }

@@ -53,5 +53,9 @@
     "close": "Fechar",
     "notes": "Notas",
     "source": "De {{name}}"
+  },
+  "people": {
+    "only": "Mostrar só o de {{name}}",
+    "group": "Membros da família"
   }
 }

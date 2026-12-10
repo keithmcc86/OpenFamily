@@ -13,10 +13,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
 import { describeKioskEvent } from '../lib/kioskEventDetail';
+import { isTheirs, orderTasksForKiosk } from '../lib/kioskPeople';
+import { MemberAvatar } from '../components/app/MemberAvatar';
 import FamilyNotes, { type FamilyNote } from '../components/app/FamilyNotes';
 import KioskScreensaver, { type ScreensaverStyle } from '../components/app/KioskScreensaver';
 
 interface Member { id: string; name: string; color: string }
+interface FamilyEntry extends Member { avatar_url?: string | null }
 interface Appointment {
     id: string; occurrence_id?: string; title: string; start_time: string; end_time?: string; location?: string;
     is_all_day?: boolean; kind?: 'birthday'; family_members_data?: Member[];
@@ -225,6 +228,10 @@ const Kiosk: React.FC = () => {
     const [planning, setPlanning] = useState<PlanningEntry[]>([]);
     const [shopping, setShopping] = useState<ShoppingItem[]>([]);
     const [notes, setNotes] = useState<FamilyNote[]>([]);
+    const [family, setFamily] = useState<FamilyEntry[]>([]);
+    // Tap a face to light up only that person's things. Never saved: a reload starts with everyone.
+    const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+    const [selectionTouchedAt, setSelectionTouchedAt] = useState(0);
     const [isFullscreen, setIsFullscreen] = useState(false);
 
     // Per-device settings + weather + photo background
@@ -272,13 +279,15 @@ const Kiosk: React.FC = () => {
         const weekStart = new Date(today);
         weekStart.setDate(today.getDate() - ((today.getDay() - weekStartsOn() + 7) % 7));
         try {
-            const [apptRes, taskRes, mealRes, planRes, shopRes, notesRes] = await Promise.all([
+            const [apptRes, taskRes, mealRes, planRes, shopRes, notesRes, familyRes] = await Promise.all([
                 api.get<{ success: boolean; data: Appointment[] }>(`/api/appointments?start_date=${start}&end_date=${end}`),
                 api.get<{ success: boolean; data: Task[] }>('/api/tasks'),
                 api.get<{ success: boolean; data: MealPlan[] }>(`/api/meal-plans?start_date=${ymd(today)}&end_date=${ymd(today)}`),
                 api.get<{ success: boolean; data: PlanningEntry[] }>(`/api/planning?week_start=${ymd(weekStart)}`),
                 api.get<{ success: boolean; data: ShoppingItem[] }>('/api/shopping'),
                 api.get<{ success: boolean; data: FamilyNote[] }>('/api/notes'),
+                // A family list that fails to load only costs the photos, never the whole screen.
+                api.get<{ success: boolean; data: FamilyEntry[] }>('/api/family').catch(() => null),
             ]);
             if (apptRes.success) setAppointments(apptRes.data);
             if (taskRes.success) setTasks(taskRes.data);
@@ -286,6 +295,7 @@ const Kiosk: React.FC = () => {
             if (planRes.success) setPlanning(planRes.data);
             if (shopRes.success) setShopping(shopRes.data);
             if (notesRes.success) setNotes(notesRes.data);
+            if (familyRes?.success) setFamily(familyRes.data);
         } catch (e) {
             console.error('Kiosk load error:', e);
         }
@@ -302,6 +312,20 @@ const Kiosk: React.FC = () => {
     useWebSocketUpdates('planning', () => void loadAll());
     useWebSocketUpdates('shopping', () => void loadAll());
     useWebSocketUpdates('notes', () => void loadAll());
+    useWebSocketUpdates('family', () => void loadAll());
+
+    // The selection clears 30 s after the screen was last touched, but never
+    // while an event's detail panel is open.
+    useEffect(() => {
+        if (selectedMemberId === null) return undefined;
+        const touched = () => setSelectionTouchedAt(Date.now());
+        window.addEventListener('pointerdown', touched, { passive: true });
+        const timer = detail ? undefined : window.setTimeout(() => setSelectedMemberId(null), 30_000);
+        return () => {
+            window.removeEventListener('pointerdown', touched);
+            if (timer !== undefined) window.clearTimeout(timer);
+        };
+    }, [selectedMemberId, selectionTouchedAt, detail]);
 
     // Persist per-device settings
     useEffect(() => {
@@ -529,7 +553,10 @@ const Kiosk: React.FC = () => {
         }
         return rows.sort((x, y) => x.sortKey.localeCompare(y.sortKey));
     }, [todayPlanning, appointments, t]);
-    const pendingTasks = useMemo(() => tasks.filter((t) => !t.is_completed).slice(0, 8), [tasks]);
+    const pendingTasks = useMemo(() => orderTasksForKiosk(tasks, selectedMemberId, 8), [tasks, selectedMemberId]);
+    const photoOf = (id: string) => family.find((m) => m.id === id)?.avatar_url ?? null;
+    const fadedUnlessTheirs = (people: ReadonlyArray<{ id: string }> | undefined) =>
+        isTheirs(people, selectedMemberId) ? '' : 'opacity-[0.35]';
     const pendingShopping = useMemo(() => shopping.filter((s) => !s.is_checked).slice(0, 6), [shopping]);
     const todayMeals = useMemo(
         () => [...meals].sort((a, b) => MEAL_ORDER.indexOf(a.meal_type) - MEAL_ORDER.indexOf(b.meal_type)),
@@ -680,6 +707,34 @@ const Kiosk: React.FC = () => {
                 </div>
             </header>
 
+            {/* Everyone's face: tap one to light up only their things, tap again for everyone. */}
+            {family.length > 0 && (
+                <div className="flex flex-wrap gap-3 px-6 pt-5 lg:px-12" role="group" aria-label={t('kiosk:people.group')}>
+                    {family.map((m) => {
+                        const selected = selectedMemberId === m.id;
+                        return (
+                            <button
+                                key={m.id}
+                                type="button"
+                                aria-pressed={selected}
+                                aria-label={t('kiosk:people.only', { name: m.name })}
+                                onClick={() => {
+                                    setSelectedMemberId(selected ? null : m.id);
+                                    setSelectionTouchedAt(Date.now());
+                                }}
+                                className={cn(
+                                    'rounded-full p-1 transition-opacity',
+                                    selected && 'ring-4 ring-primary',
+                                    selectedMemberId !== null && !selected && 'opacity-40',
+                                )}
+                            >
+                                <MemberAvatar name={m.name} color={m.color} photo={m.avatar_url} size={56} />
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+
             <main className="grid grid-cols-1 gap-5 px-6 pb-10 pt-6 lg:grid-cols-3 lg:gap-6 lg:px-12">
                 {/* Schedule — wide column */}
                 <section className={cn(panelClass, 'lg:col-span-2 lg:p-8')}>
@@ -696,7 +751,10 @@ const Kiosk: React.FC = () => {
                                     key={a.occurrence_id || a.id}
                                     aria-haspopup="dialog"
                                     onClick={() => openDetail(a)}
-                                    className="grid w-full grid-cols-[auto_1fr] items-baseline gap-4 rounded-input py-4 text-left transition-colors active:bg-surface-2"
+                                    className={cn(
+                                        'grid w-full grid-cols-[auto_1fr] items-baseline gap-4 rounded-input py-4 text-left transition-[background-color,opacity] active:bg-surface-2',
+                                        fadedUnlessTheirs(a.family_members_data),
+                                    )}
                                 >
                                     {/* One line, and the same width on every row, wider where the clock says AM or PM. */}
                                     <div
@@ -712,8 +770,8 @@ const Kiosk: React.FC = () => {
                                                 <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{a.location}</span>
                                             )}
                                             {(a.family_members_data || []).map((m) => (
-                                                <span key={m.id} className="inline-flex items-center gap-1.5">
-                                                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: m.color }} />
+                                                <span key={m.id} className="inline-flex items-center gap-2">
+                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={32} />
                                                     {m.name}
                                                 </span>
                                             ))}
@@ -787,11 +845,14 @@ const Kiosk: React.FC = () => {
                                             type="button"
                                             aria-haspopup="dialog"
                                             onClick={() => openDetail(row.event)}
-                                            className="flex w-full items-center gap-3 rounded-input py-1 text-left transition-colors active:bg-surface-2"
+                                            className={cn(
+                                                'flex w-full items-center gap-3 rounded-input py-1 text-left transition-[background-color,opacity] active:bg-surface-2',
+                                                fadedUnlessTheirs(row.people),
+                                            )}
                                         >
-                                        <span className="flex shrink-0 items-center -space-x-1">
+                                        <span className="flex shrink-0 items-center -space-x-2">
                                             {row.people.map((person) => (
-                                                <span key={person.id} className="h-3 w-3 rounded-full ring-2 ring-card" style={{ backgroundColor: person.color }} />
+                                                <MemberAvatar key={person.id} name={person.name} color={person.color} photo={photoOf(person.id)} size={32} />
                                             ))}
                                         </span>
                                         <span className="shrink-0 font-medium">{row.people.map((person) => person.name).join(', ')}</span>
@@ -831,7 +892,10 @@ const Kiosk: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={() => completeTask(task)}
-                                            className="flex w-full items-center gap-3 rounded-input px-3 py-2.5 text-left transition-colors active:bg-surface-2"
+                                            className={cn(
+                                                'flex w-full items-center gap-3 rounded-input px-3 py-2.5 text-left transition-[background-color,opacity] active:bg-surface-2',
+                                                fadedUnlessTheirs(task.assigned_to_members),
+                                            )}
                                         >
                                             <span className="h-5 w-5 shrink-0 rounded-full border-2 border-muted-foreground/50" />
                                             <span className="min-w-0 flex-1 truncate">{task.title}</span>
@@ -840,8 +904,10 @@ const Kiosk: React.FC = () => {
                                             )}
                                             {(task.assigned_to_members || []).length > 0 && (
                                                 // Everyone the task is assigned to, not only the first.
-                                                <span className="max-w-[45%] shrink-0 truncate text-caption text-muted-foreground">
-                                                    {(task.assigned_to_members || []).map((m) => m.name).join(', ')}
+                                                <span className="flex shrink-0 items-center -space-x-2">
+                                                    {(task.assigned_to_members || []).map((m) => (
+                                                        <MemberAvatar key={m.id} name={m.name} color={m.color} photo={photoOf(m.id)} size={28} />
+                                                    ))}
                                                 </span>
                                             )}
                                         </button>
@@ -1184,8 +1250,8 @@ const Kiosk: React.FC = () => {
                                         <Users className="mt-1 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                                         <div className="flex flex-wrap gap-x-4 gap-y-1">
                                             {d.members.map((m) => (
-                                                <span key={m.id} className="inline-flex items-center gap-1.5">
-                                                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: m.color }} />
+                                                <span key={m.id} className="inline-flex items-center gap-2">
+                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={40} />
                                                     {m.name}
                                                 </span>
                                             ))}

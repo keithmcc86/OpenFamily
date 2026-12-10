@@ -53,5 +53,9 @@
     "close": "Close",
     "notes": "Notes",
     "source": "From {{name}}"
+  },
+  "people": {
+    "only": "Show only {{name}}'s things",
+    "group": "Family members"
   }
 }

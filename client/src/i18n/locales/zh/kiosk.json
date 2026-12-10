@@ -53,5 +53,9 @@
     "close": "关闭",
     "notes": "备注",
     "source": "来自 {{name}}"
+  },
+  "people": {
+    "only": "只显示 {{name}} 的事项",
+    "group": "家庭成员"
   }
 }

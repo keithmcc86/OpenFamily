@@ -53,5 +53,9 @@
     "close": "Tanca",
     "notes": "Notes",
     "source": "Des de {{name}}"
+  },
+  "people": {
+    "only": "Mostra només el de {{name}}",
+    "group": "Membres de la família"
   }
 }

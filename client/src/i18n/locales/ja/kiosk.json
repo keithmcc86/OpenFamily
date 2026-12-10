@@ -53,5 +53,9 @@
     "close": "閉じる",
     "notes": "メモ",
     "source": "{{name}} から"
+  },
+  "people": {
+    "only": "{{name}} の予定だけ表示",
+    "group": "家族"
   }
 }
