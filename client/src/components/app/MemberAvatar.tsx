@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '../../lib/utils';
-import { initialsOf } from '../../lib/kioskPeople';
+import { avatarBox, initialsOf } from '../../lib/kioskPeople';
 
 export interface MemberAvatarProps {
     name: string;
@@ -8,12 +8,14 @@ export interface MemberAvatarProps {
     photo?: string | null;
     /** Width and height, in px. */
     size: number;
+    /** On the kiosk: grow with its text size setting. */
+    scaled?: boolean;
     className?: string;
 }
 
 /** A family member's face: their photo ringed in their colour, or their initials on it. */
-export const MemberAvatar: React.FC<MemberAvatarProps> = ({ name, color, photo, size, className }) => {
-    const box = { width: size, height: size };
+export const MemberAvatar: React.FC<MemberAvatarProps> = ({ name, color, photo, size, scaled = false, className }) => {
+    const { fontSize, ...box } = avatarBox(size, scaled);
     if (photo) {
         return (
             <img
@@ -29,7 +31,7 @@ export const MemberAvatar: React.FC<MemberAvatarProps> = ({ name, color, photo, 
             role="img"
             aria-label={name}
             className={cn('inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold text-white', className)}
-            style={{ ...box, backgroundColor: color, fontSize: Math.round(size * 0.4) }}
+            style={{ ...box, backgroundColor: color, fontSize }}
         >
             {initialsOf(name)}
         </span>

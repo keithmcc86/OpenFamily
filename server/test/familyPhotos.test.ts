@@ -10,10 +10,13 @@ afterAll(stopSuite);
 
 describe('family member photos', () => {
     let token: string;
+    let userId: string;
 
     beforeEach(async () => {
         await resetState();
-        token = (await registerWithPassword('owner@example.org', 'correct-horse-1', 'Alex')).token;
+        const owner = await registerWithPassword('owner@example.org', 'correct-horse-1', 'Alex');
+        token = owner.token;
+        userId = owner.user.id;
     });
 
     const create = (body: Record<string, unknown>) =>
@@ -64,6 +67,19 @@ describe('family member photos', () => {
         expect(checkAvatarDataUrl('https://example.org/a.jpg')).toBe('format');
         expect(checkAvatarDataUrl(42)).toBe('format');
         expect(checkAvatarDataUrl(`data:image/png;base64,${'A'.repeat(1_500_000)}`)).toBe('size');
+    });
+
+    it("shows an account's own photo on its posts, ahead of its family card's photo", async () => {
+        const own = `data:image/png;base64,${'B'.repeat(100)}`;
+        expect((await request(app).put('/api/auth/profile').set('Authorization', `Bearer ${token}`).send({ avatar_url: own })).status).toBe(200);
+        const memberId = (await create({ name: 'Alex', avatar_url: PHOTO })).body.data.id;
+        const linked = await request(app).put(`/api/family/${memberId}/link`).set('Authorization', `Bearer ${token}`).send({ user_id: userId });
+        expect(linked.status).toBe(200);
+        expect(linked.body.data.linked_user_id).toBe(userId);
+        expect((await request(app).post('/api/posts').set('Authorization', `Bearer ${token}`).send({ content: 'Hello' })).status).toBeLessThan(300);
+
+        const posts = await request(app).get('/api/posts').set('Authorization', `Bearer ${token}`);
+        expect(posts.body.data[0].author_avatar).toBe(own);
     });
 
     it('leaves the photo alone when an update does not mention it', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialsOf, isTheirs, orderTasksForKiosk } from './kioskPeople';
+import { avatarBox, initialsOf, isTheirs, orderTasksForKiosk } from './kioskPeople';
 
 describe('initialsOf', () => {
     it('takes the first letter of a one-word name', () => {
@@ -60,5 +60,19 @@ describe('orderTasksForKiosk', () => {
     it('never shows a completed task', () => {
         const shown = orderTasksForKiosk([task(1, ['a'], true), task(2)], 'a', 8);
         expect(shown.map((t) => t.id)).toEqual(['t2']);
+    });
+});
+
+describe('avatarBox', () => {
+    it('gives fixed pixel sizes outside the kiosk', () => {
+        expect(avatarBox(40, false)).toEqual({ width: 40, height: 40, fontSize: 16 });
+    });
+
+    it('grows with the kiosk text size setting on the kiosk', () => {
+        expect(avatarBox(40, true)).toEqual({
+            width: 'calc(40px * var(--kiosk-text-scale, 1))',
+            height: 'calc(40px * var(--kiosk-text-scale, 1))',
+            fontSize: 'calc(16px * var(--kiosk-text-scale, 1))',
+        });
     });
 });

@@ -34,7 +34,7 @@ const loadPosts = async (
             p.created_at,
             p.updated_at,
             u.name AS author_name,
-            COALESCE(fm.avatar_url, u.avatar_url) AS author_avatar
+            COALESCE(u.avatar_url, fm.avatar_url) AS author_avatar
          FROM family_posts p
          JOIN users u
            ON u.id = p.author_user_id

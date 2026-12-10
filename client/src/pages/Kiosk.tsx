@@ -728,7 +728,7 @@ const Kiosk: React.FC = () => {
                                     selectedMemberId !== null && !selected && 'opacity-40',
                                 )}
                             >
-                                <MemberAvatar name={m.name} color={m.color} photo={m.avatar_url} size={56} />
+                                <MemberAvatar name={m.name} color={m.color} photo={m.avatar_url} size={56} scaled />
                             </button>
                         );
                     })}
@@ -771,7 +771,7 @@ const Kiosk: React.FC = () => {
                                             )}
                                             {(a.family_members_data || []).map((m) => (
                                                 <span key={m.id} className="inline-flex items-center gap-2">
-                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={32} />
+                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={32} scaled />
                                                     {m.name}
                                                 </span>
                                             ))}
@@ -852,7 +852,7 @@ const Kiosk: React.FC = () => {
                                         >
                                         <span className="flex shrink-0 items-center -space-x-2">
                                             {row.people.map((person) => (
-                                                <MemberAvatar key={person.id} name={person.name} color={person.color} photo={photoOf(person.id)} size={32} />
+                                                <MemberAvatar key={person.id} name={person.name} color={person.color} photo={photoOf(person.id)} size={32} scaled />
                                             ))}
                                         </span>
                                         <span className="shrink-0 font-medium">{row.people.map((person) => person.name).join(', ')}</span>
@@ -906,7 +906,7 @@ const Kiosk: React.FC = () => {
                                                 // Everyone the task is assigned to, not only the first.
                                                 <span className="flex shrink-0 items-center -space-x-2">
                                                     {(task.assigned_to_members || []).map((m) => (
-                                                        <MemberAvatar key={m.id} name={m.name} color={m.color} photo={photoOf(m.id)} size={28} />
+                                                        <MemberAvatar key={m.id} name={m.name} color={m.color} photo={photoOf(m.id)} size={28} scaled />
                                                     ))}
                                                 </span>
                                             )}
@@ -1251,7 +1251,7 @@ const Kiosk: React.FC = () => {
                                         <div className="flex flex-wrap gap-x-4 gap-y-1">
                                             {d.members.map((m) => (
                                                 <span key={m.id} className="inline-flex items-center gap-2">
-                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={40} />
+                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={40} scaled />
                                                     {m.name}
                                                 </span>
                                             ))}

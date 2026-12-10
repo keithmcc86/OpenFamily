@@ -25,3 +25,11 @@ export const orderTasksForKiosk = <T extends { is_completed: boolean; assigned_t
     const others = pending.filter((task) => !isTheirs(task.assigned_to_members, selectedId));
     return [...theirs, ...others].slice(0, cap);
 };
+
+/** An avatar's box and initials size: fixed px, or (on the kiosk) grown by its text size setting. */
+export const avatarBox = (size: number, scaled: boolean) => {
+    const fontPx = Math.round(size * 0.4);
+    if (!scaled) return { width: size, height: size, fontSize: fontPx };
+    const grow = (px: number) => `calc(${px}px * var(--kiosk-text-scale, 1))`;
+    return { width: grow(size), height: grow(size), fontSize: grow(fontPx) };
+};
