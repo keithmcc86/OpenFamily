@@ -53,10 +53,33 @@ describe('eventIconKey', () => {
         expect(eventIconKey('🎉')).toBeNull();
     });
 
-    it('keeps one group per row of the design, in its order', () => {
-        expect(EVENT_ICON_GROUPS).toHaveLength(29);
+    it('keeps one group per row of the design, in its order, plus a late party group', () => {
+        expect(EVENT_ICON_GROUPS).toHaveLength(30);
         expect(EVENT_ICON_GROUPS[0].key).toBe('birthday');
-        expect(EVENT_ICON_GROUPS[28].key).toBe('work');
-        expect(new Set(EVENT_ICON_GROUPS.map((g) => g.key)).size).toBe(29);
+        expect(EVENT_ICON_GROUPS[28].key).toBe('party');
+        expect(EVENT_ICON_GROUPS[29].key).toBe('work');
+        expect(new Set(EVENT_ICON_GROUPS.map((g) => g.key)).size).toBe(30);
+    });
+
+    it('gives a Christmas or dinner party its own icon, not a birthday cake', () => {
+        expect(eventIconKey('Christmas party')).toBe('christmas');
+        expect(eventIconKey('Xmas party')).toBe('christmas');
+        expect(eventIconKey('Dinner party')).toBe('meal');
+        expect(eventIconKey('Birthday party')).toBe('birthday');
+        expect(eventIconKey('Leaving party')).toBe('party');
+        expect(eventIconKey('Office party')).toBe('party');
+    });
+
+    it('knows a single scout, beaver, cub or brownie', () => {
+        expect(eventIconKey('Scout meeting')).toBe('scouts');
+        expect(eventIconKey('Beaver meeting')).toBe('scouts');
+        expect(eventIconKey('Cub camp')).toBe('scouts');
+        expect(eventIconKey('Brownie sleepover')).toBe('scouts');
+    });
+
+    it('treats a school training day as school, ahead of single words', () => {
+        expect(eventIconKey('Teacher training day')).toBe('school');
+        expect(eventIconKey('Training day - school closed')).toBe('school');
+        expect(eventIconKey('Fitness training')).toBe('training');
     });
 });

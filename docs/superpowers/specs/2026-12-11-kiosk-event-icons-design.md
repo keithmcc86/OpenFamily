@@ -41,13 +41,15 @@ glance.
 - Matching: whole words, case ignored, an optional plural/possessive ending
   (`s`, `es`, `'s`); a two-word keyword matches with a space or hyphen between.
   The first group in list order that matches wins, so specific groups come
-  before general ones.
+  before general ones. Two-word keywords are tried across all groups before
+  single words, so "training day" (school) beats "training".
+  (Revised after review: see the table's party row and row 18.)
 - No match: no icon, but the icon's space is kept so titles stay aligned.
 - Fixed list, in priority order (builder may add synonyms in the same spirit):
 
 | # | Keywords | Icon |
 |---|----------|------|
-| 1 | birthday, bday, party | Cake |
+| 1 | birthday, bday | Cake |
 | 2 | christmas, xmas, santa | TreePine |
 | 3 | dentist, orthodontist | Smile (lucide has no tooth) |
 | 4 | doctor, gp, hospital, clinic, nurse, vaccination, jab | Stethoscope |
@@ -62,9 +64,9 @@ glance.
 | 13 | football, rugby, hockey, netball, tennis, cricket, basketball | Volleyball |
 | 14 | training, gym, fitness, workout, parkrun, yoga, pilates | Dumbbell |
 | 15 | cycling, bike, bikeability | Bike |
-| 16 | scouts, beavers, cubs, brownies, guides, rainbows | Tent |
+| 16 | scout(s), beaver(s), cub(s), brownie(s), guides, rainbows | Tent |
 | 17 | holiday, half term, break | TreePalm |
-| 18 | school, academy, nursery, term, inset, parents evening, report card | School |
+| 18 | school, academy, nursery, term, inset, parents evening, report card, training day | School |
 | 19 | flight, airport | Plane |
 | 20 | train | TrainFront |
 | 21 | shopping, shop, supermarket, groceries | ShoppingBag |
@@ -75,7 +77,8 @@ glance.
 | 26 | wedding, anniversary | Gift |
 | 27 | mot, car service, garage | Wrench |
 | 28 | dinner, lunch, brunch, restaurant | Utensils |
-| 29 | work, office, meeting, conference | Briefcase |
+| 29 | party | PartyPopper |
+| 30 | work, office, meeting, conference | Briefcase |
 
 - Placement: before the title in today's schedule rows, in "who's where"
   rows, and beside the detail panel's title; muted colour, sized to the title

@@ -8,11 +8,15 @@ export type EventIconKey =
     | 'birthday' | 'christmas' | 'dentist' | 'doctor' | 'optician' | 'haircut' | 'vet'
     | 'music' | 'theatre' | 'cinema' | 'swimming' | 'karting' | 'ballSport' | 'training'
     | 'cycling' | 'scouts' | 'holiday' | 'school' | 'flight' | 'train' | 'shopping'
-    | 'council' | 'bins' | 'power' | 'church' | 'celebration' | 'car' | 'meal' | 'work';
+    | 'council' | 'bins' | 'power' | 'church' | 'celebration' | 'car' | 'meal' | 'party' | 'work';
 
-/** In priority order: the first group with a matching keyword wins, so specific groups come first. */
+/**
+ * In priority order: the first group with a matching keyword wins, so specific
+ * groups come first. Two-word keywords ("training day") are tried across all
+ * groups before single words, so a phrase beats a word from an earlier group.
+ */
 export const EVENT_ICON_GROUPS: ReadonlyArray<{ key: EventIconKey; words: readonly string[] }> = [
-    { key: 'birthday', words: ['birthday', 'bday', 'party'] },
+    { key: 'birthday', words: ['birthday', 'bday'] },
     { key: 'christmas', words: ['christmas', 'xmas', 'santa'] },
     { key: 'dentist', words: ['dentist', 'orthodontist'] },
     { key: 'doctor', words: ['doctor', 'gp', 'hospital', 'clinic', 'nurse', 'vaccination', 'jab'] },
@@ -27,9 +31,9 @@ export const EVENT_ICON_GROUPS: ReadonlyArray<{ key: EventIconKey; words: readon
     { key: 'ballSport', words: ['football', 'rugby', 'hockey', 'netball', 'tennis', 'cricket', 'basketball'] },
     { key: 'training', words: ['training', 'gym', 'fitness', 'workout', 'parkrun', 'yoga', 'pilates'] },
     { key: 'cycling', words: ['cycling', 'bike', 'bikeability'] },
-    { key: 'scouts', words: ['scouts', 'beavers', 'cubs', 'brownies', 'guides', 'rainbows'] },
+    { key: 'scouts', words: ['scout', 'scouts', 'beaver', 'beavers', 'cub', 'cubs', 'brownie', 'brownies', 'guides', 'rainbows'] },
     { key: 'holiday', words: ['holiday', 'half term', 'break'] },
-    { key: 'school', words: ['school', 'academy', 'nursery', 'term', 'inset', 'parent evening', 'report card'] },
+    { key: 'school', words: ['school', 'academy', 'nursery', 'term', 'inset', 'parent evening', 'report card', 'training day'] },
     { key: 'flight', words: ['flight', 'airport'] },
     { key: 'train', words: ['train'] },
     { key: 'shopping', words: ['shopping', 'shop', 'supermarket', 'groceries'] },
@@ -40,6 +44,7 @@ export const EVENT_ICON_GROUPS: ReadonlyArray<{ key: EventIconKey; words: readon
     { key: 'celebration', words: ['wedding', 'anniversary'] },
     { key: 'car', words: ['mot', 'car service', 'garage'] },
     { key: 'meal', words: ['dinner', 'lunch', 'brunch', 'restaurant'] },
+    { key: 'party', words: ['party'] },
     { key: 'work', words: ['work', 'office', 'meeting', 'conference'] },
 ];
 
@@ -55,11 +60,19 @@ const keywordPattern = (keyword: string): string =>
         .map((word) => escapeRegExp(word) + ENDING)
         .join('[\\s-]+');
 
-const GROUP_PATTERNS = EVENT_ICON_GROUPS.map(({ key, words }) => ({
-    key,
-    pattern: new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${words.map(keywordPattern).join('|')})(?![\\p{L}\\p{N}])`, 'iu'),
-}));
+const wholeWords = (keywords: readonly string[]): RegExp | null =>
+    keywords.length === 0
+        ? null
+        : new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${keywords.map(keywordPattern).join('|')})(?![\\p{L}\\p{N}])`, 'iu');
+
+const isPhrase = (keyword: string): boolean => /[\s-]/.test(keyword);
+
+const PHRASES = EVENT_ICON_GROUPS.map(({ key, words }) => ({ key, pattern: wholeWords(words.filter(isPhrase)) }));
+const WORDS = EVENT_ICON_GROUPS.map(({ key, words }) => ({ key, pattern: wholeWords(words.filter((w) => !isPhrase(w))) }));
+
+const firstMatch = (passes: typeof PHRASES, title: string): EventIconKey | undefined =>
+    passes.find(({ pattern }) => pattern?.test(title))?.key;
 
 /** The icon group for an event title, or null when no keyword matches. */
 export const eventIconKey = (title: string): EventIconKey | null =>
-    GROUP_PATTERNS.find(({ pattern }) => pattern.test(title))?.key ?? null;
+    firstMatch(PHRASES, title) ?? firstMatch(WORDS, title) ?? null;

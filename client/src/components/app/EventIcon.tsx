@@ -1,7 +1,7 @@
 import React from 'react';
 import {
     Bike, Briefcase, Cake, Church, Drama, Dumbbell, Film, Flag, Gift, Glasses, Landmark, Music,
-    PawPrint, Plane, School, Scissors, ShoppingBag, Smile, Stethoscope, Tent, TrainFront, Trash2,
+    PartyPopper, PawPrint, Plane, School, Scissors, ShoppingBag, Smile, Stethoscope, Tent, TrainFront, Trash2,
     TreePalm, TreePine, Utensils, Volleyball, Waves, Wrench, Zap, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -36,6 +36,7 @@ export const EVENT_ICONS: Record<EventIconKey, LucideIcon> = {
     celebration: Gift,
     car: Wrench,
     meal: Utensils,
+    party: PartyPopper,
     work: Briefcase,
 };
 

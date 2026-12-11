@@ -765,7 +765,7 @@ const Kiosk: React.FC = () => {
                                         {hhmm(a.start_time)}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="kiosk-apt-title flex items-center gap-2 font-semibold"><EventIcon title={a.title} /><span className="min-w-0 truncate">{a.title}</span></p>
+                                        <p className="kiosk-apt-title flex items-baseline gap-2 font-semibold"><EventIcon title={a.title} className="self-center" /><span className="min-w-0 truncate">{a.title}</span></p>
                                         <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
                                             {a.location && (
                                                 <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{a.location}</span>
