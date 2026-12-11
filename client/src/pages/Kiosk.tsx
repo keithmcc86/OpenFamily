@@ -15,6 +15,7 @@ import { cn } from '../lib/utils';
 import { describeKioskEvent } from '../lib/kioskEventDetail';
 import { isTheirs, orderTasksForKiosk } from '../lib/kioskPeople';
 import { MemberAvatar } from '../components/app/MemberAvatar';
+import { EventIcon } from '../components/app/EventIcon';
 import FamilyNotes, { type FamilyNote } from '../components/app/FamilyNotes';
 import KioskScreensaver, { type ScreensaverStyle } from '../components/app/KioskScreensaver';
 
@@ -764,7 +765,7 @@ const Kiosk: React.FC = () => {
                                         {hhmm(a.start_time)}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="kiosk-apt-title truncate font-semibold">{a.title}</p>
+                                        <p className="kiosk-apt-title flex items-center gap-2 font-semibold"><EventIcon title={a.title} /><span className="min-w-0 truncate">{a.title}</span></p>
                                         <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
                                             {a.location && (
                                                 <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{a.location}</span>
@@ -856,6 +857,7 @@ const Kiosk: React.FC = () => {
                                             ))}
                                         </span>
                                         <span className="shrink-0 font-medium">{row.people.map((person) => person.name).join(', ')}</span>
+                                        <EventIcon title={row.title} />
                                         <span className="min-w-0 flex-1 truncate text-muted-foreground">{row.title}</span>
                                         {row.when && <span className="shrink-0 tabular-nums text-muted-foreground">{row.when}</span>}
                                         </button>
@@ -1223,7 +1225,7 @@ const Kiosk: React.FC = () => {
                             className="relative max-h-full w-full max-w-lg overflow-y-auto rounded-card border border-border bg-card p-6 shadow-lg"
                         >
                             <div className="mb-5 flex items-start justify-between gap-3">
-                                <h2 id="kiosk-detail-title" className="font-serif text-h1">{d.title}</h2>
+                                <h2 id="kiosk-detail-title" className="flex items-center gap-3 font-serif text-h1"><EventIcon title={d.title} /><span>{d.title}</span></h2>
                                 <button
                                     type="button"
                                     onClick={() => setDetail(null)}
