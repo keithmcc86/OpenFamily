@@ -10,13 +10,15 @@
   "minutesShort": "分钟",
   "shopping": "购物清单",
   "allDay": "全天",
+  "tomorrow": "明天",
   "undo": "撤销",
   "empty": {
     "appointments": "今天暂无安排",
     "meals": "暂无餐食安排",
     "tasks": "所有任务都完成了 ✨",
     "whereabouts": "今天没有成员行程",
-    "shopping": "没有待购商品"
+    "shopping": "没有待购商品",
+    "tomorrow": "明天暂无安排"
   },
   "displaySettings": {
     "open": "显示设置",

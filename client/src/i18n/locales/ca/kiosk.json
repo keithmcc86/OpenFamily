@@ -10,13 +10,15 @@
   "minutesShort": "min",
   "shopping": "Llista de la compra",
   "allDay": "Tot el dia",
+  "tomorrow": "Demà",
   "undo": "Desfés",
   "empty": {
     "appointments": "No hi ha res planificat per avui",
     "meals": "No hi ha àpats planificats",
     "tasks": "Tot al dia ✨",
     "whereabouts": "Avui no hi ha ningú programat",
-    "shopping": "No hi ha res per comprar"
+    "shopping": "No hi ha res per comprar",
+    "tomorrow": "No hi ha res planificat per demà"
   },
   "displaySettings": {
     "open": "Configuració de la pantalla",

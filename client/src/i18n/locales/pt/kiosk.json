@@ -10,13 +10,15 @@
   "minutesShort": "min",
   "shopping": "Lista de compras",
   "allDay": "Dia inteiro",
+  "tomorrow": "Amanhã",
   "undo": "Desfazer",
   "empty": {
     "appointments": "Nada planejado para hoje",
     "meals": "Nenhuma refeição planejada",
     "tasks": "Tudo em dia ✨",
     "whereabouts": "Ninguém agendado hoje",
-    "shopping": "Nada para comprar"
+    "shopping": "Nada para comprar",
+    "tomorrow": "Nada planejado para amanhã"
   },
   "displaySettings": {
     "open": "Configurações de exibição",

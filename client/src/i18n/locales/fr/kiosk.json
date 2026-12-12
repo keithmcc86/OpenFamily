@@ -10,13 +10,15 @@
   "minutesShort": "min",
   "shopping": "Liste de courses",
   "allDay": "Toute la journée",
+  "tomorrow": "Demain",
   "undo": "Annuler",
   "empty": {
     "appointments": "Rien de prévu aujourd'hui",
     "meals": "Aucun repas prévu",
     "tasks": "Tout est fait ✨",
     "whereabouts": "Personne de prévu aujourd'hui",
-    "shopping": "Rien à acheter"
+    "shopping": "Rien à acheter",
+    "tomorrow": "Rien de prévu demain"
   },
   "displaySettings": {
     "open": "Réglages de l'affichage",

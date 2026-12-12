@@ -10,13 +10,15 @@
   "minutesShort": "分",
   "shopping": "買い物リスト",
   "allDay": "終日",
+  "tomorrow": "明日",
   "undo": "元に戻す",
   "empty": {
     "appointments": "今日の予定はありません",
     "meals": "献立は未定です",
     "tasks": "全部終わりました ✨",
     "whereabouts": "今日の予定がある人はいません",
-    "shopping": "買うものはありません"
+    "shopping": "買うものはありません",
+    "tomorrow": "明日の予定はありません"
   },
   "displaySettings": {
     "open": "表示設定",

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-    Calendar, UtensilsCrossed, CheckSquare, Users, Maximize2, Minimize2, X, MapPin, Car,
+    Calendar, CalendarDays, UtensilsCrossed, CheckSquare, Users, Maximize2, Minimize2, X, MapPin, Car,
     Settings as SettingsIcon, ShoppingCart, Check, Undo2, Search, StickyNote, Clock, RefreshCw,
     Sun, Moon, CloudSun, CloudMoon, Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning,
 } from 'lucide-react';
@@ -14,6 +14,7 @@ import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
 import { describeKioskEvent } from '../lib/kioskEventDetail';
 import { isTheirs, orderTasksForKiosk } from '../lib/kioskPeople';
+import { eventsOnDate, isAllDayOn, isFinished, weekStartOf, ymd } from '../lib/kioskUpcoming';
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { EventIcon } from '../components/app/EventIcon';
 import FamilyNotes, { type FamilyNote } from '../components/app/FamilyNotes';
@@ -34,8 +35,6 @@ interface ShoppingItem { id: string; name: string; quantity?: number; unit?: str
 const MEAL_ORDER = ['Petit-déjeuner', 'Déjeuner', 'Dîner', 'Snack'];
 
 const isoDay = (d: Date) => ((d.getDay() + 6) % 7) + 1; // Mon=1 … Sun=7
-const pad = (n: number) => String(n).padStart(2, '0');
-const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hhmm = (iso: string) => formatTime(iso);
 
 // ── Per-device kiosk settings (localStorage — the right scope for a wall display) ──
@@ -227,6 +226,8 @@ const Kiosk: React.FC = () => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [meals, setMeals] = useState<MealPlan[]>([]);
     const [planning, setPlanning] = useState<PlanningEntry[]>([]);
+    // Tomorrow's planning when tomorrow falls in the next week (planning comes one week at a time).
+    const [planningNextWeek, setPlanningNextWeek] = useState<PlanningEntry[] | null>(null);
     const [shopping, setShopping] = useState<ShoppingItem[]>([]);
     const [notes, setNotes] = useState<FamilyNote[]>([]);
     const [family, setFamily] = useState<FamilyEntry[]>([]);
@@ -275,12 +276,15 @@ const Kiosk: React.FC = () => {
         const today = new Date();
         // Naive local bounds — appointment times are stored as local
         // "YYYY-MM-DDTHH:mm:ss" strings, so the window must not be UTC.
+        const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+        // Today and tomorrow in one request; each panel then keeps its own day.
         const start = `${ymd(today)}T00:00:00`;
-        const end = `${ymd(today)}T23:59:59`;
-        const weekStart = new Date(today);
-        weekStart.setDate(today.getDate() - ((today.getDay() - weekStartsOn() + 7) % 7));
+        const end = `${ymd(tomorrow)}T23:59:59`;
+        const weekStart = weekStartOf(today, weekStartsOn());
+        const tomorrowWeekStart = weekStartOf(tomorrow, weekStartsOn());
+        const tomorrowInNextWeek = ymd(tomorrowWeekStart) !== ymd(weekStart);
         try {
-            const [apptRes, taskRes, mealRes, planRes, shopRes, notesRes, familyRes] = await Promise.all([
+            const [apptRes, taskRes, mealRes, planRes, shopRes, notesRes, familyRes, nextPlanRes] = await Promise.all([
                 api.get<{ success: boolean; data: Appointment[] }>(`/api/appointments?start_date=${start}&end_date=${end}`),
                 api.get<{ success: boolean; data: Task[] }>('/api/tasks'),
                 api.get<{ success: boolean; data: MealPlan[] }>(`/api/meal-plans?start_date=${ymd(today)}&end_date=${ymd(today)}`),
@@ -289,11 +293,16 @@ const Kiosk: React.FC = () => {
                 api.get<{ success: boolean; data: FamilyNote[] }>('/api/notes'),
                 // A family list that fails to load only costs the photos, never the whole screen.
                 api.get<{ success: boolean; data: FamilyEntry[] }>('/api/family').catch(() => null),
+                // A failure here only costs tomorrow's planning.
+                tomorrowInNextWeek
+                    ? api.get<{ success: boolean; data: PlanningEntry[] }>(`/api/planning?week_start=${ymd(tomorrowWeekStart)}`).catch(() => null)
+                    : Promise.resolve(null),
             ]);
             if (apptRes.success) setAppointments(apptRes.data);
             if (taskRes.success) setTasks(taskRes.data);
             if (mealRes.success) setMeals(mealRes.data);
             if (planRes.success) setPlanning(planRes.data);
+            setPlanningNextWeek(tomorrowInNextWeek && nextPlanRes?.success ? nextPlanRes.data : null);
             if (shopRes.success) setShopping(shopRes.data);
             if (notesRes.success) setNotes(notesRes.data);
             if (familyRes?.success) setFamily(familyRes.data);
@@ -496,6 +505,12 @@ const Kiosk: React.FC = () => {
         else void document.documentElement.requestFullscreen().catch(() => {});
     };
 
+    // The request covers today and tomorrow; each panel keeps its own day.
+    const todayDate = ymd(now);
+    const tomorrowDate = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+    const todayAppts = useMemo(() => eventsOnDate(appointments, todayDate), [appointments, todayDate]);
+    const tomorrowAppts = useMemo(() => eventsOnDate(appointments, tomorrowDate), [appointments, tomorrowDate]);
+
     const todayPlanning = useMemo(() => {
         const today = new Date();
         const day = isoDay(today);
@@ -526,8 +541,22 @@ const Kiosk: React.FC = () => {
         const fromPlanning: Appointment[] = isModuleEnabled('planning')
             ? todayPlanning.map((p) => planningAsAppointment(p, date))
             : [];
-        return [...appointments, ...fromPlanning].sort((a, b) => a.start_time.localeCompare(b.start_time));
-    }, [appointments, todayPlanning, isModuleEnabled]);
+        return [...todayAppts, ...fromPlanning].sort((a, b) => a.start_time.localeCompare(b.start_time));
+    }, [todayAppts, todayPlanning, isModuleEnabled]);
+
+    // Tomorrow's planning comes from next week's request when tomorrow starts a new week.
+    const tomorrowAppointments = useMemo(() => {
+        const tomorrow = new Date(`${tomorrowDate}T12:00:00`);
+        const inNextWeek = ymd(weekStartOf(tomorrow, weekStartsOn())) !== ymd(weekStartOf(new Date(`${todayDate}T12:00:00`), weekStartsOn()));
+        const source = inNextWeek ? (planningNextWeek ?? []) : planning;
+        const day = isoDay(tomorrow);
+        const fromPlanning: Appointment[] = isModuleEnabled('planning')
+            ? source
+                .filter((p) => p.day_of_week === day && !(p.excluded_dates || []).includes(tomorrowDate))
+                .map((p) => planningAsAppointment(p, tomorrowDate))
+            : [];
+        return [...tomorrowAppts, ...fromPlanning].sort((a, b) => a.start_time.localeCompare(b.start_time));
+    }, [tomorrowAppts, planning, planningNextWeek, tomorrowDate, todayDate, isModuleEnabled]);
 
     const whereabouts = useMemo(() => {
         const date = ymd(new Date());
@@ -539,7 +568,7 @@ const Kiosk: React.FC = () => {
             when: `${formatTime(p.start_time)}–${formatTime(p.end_time)}`,
             event: planningAsAppointment(p, date),
         }));
-        for (const a of appointments) {
+        for (const a of todayAppts) {
             const people = a.family_members_data || [];
             if (people.length === 0 || a.kind === 'birthday') continue;
             const allDay = Boolean(a.is_all_day) || a.start_time.slice(0, 10) < ymd(new Date());
@@ -553,7 +582,7 @@ const Kiosk: React.FC = () => {
             });
         }
         return rows.sort((x, y) => x.sortKey.localeCompare(y.sortKey));
-    }, [todayPlanning, appointments, t]);
+    }, [todayPlanning, todayAppts, t]);
     const pendingTasks = useMemo(() => orderTasksForKiosk(tasks, selectedMemberId, 8), [tasks, selectedMemberId]);
     const photoOf = (id: string) => family.find((m) => m.id === id)?.avatar_url ?? null;
     const fadedUnlessTheirs = (people: ReadonlyArray<{ id: string }> | undefined) =>
@@ -746,7 +775,10 @@ const Kiosk: React.FC = () => {
                         <p className="py-10 text-center text-h2 text-muted-foreground">{t('kiosk:empty.appointments')}</p>
                     ) : (
                         <div className="divide-y divide-border">
-                            {todayAppointments.map((a) => (
+                            {todayAppointments.map((a) => {
+                                // Over and done: muted, not faded, so it never looks like the person filter's fade.
+                                const finished = isFinished(a, now);
+                                return (
                                 <button
                                     type="button"
                                     key={a.occurrence_id || a.id}
@@ -762,10 +794,10 @@ const Kiosk: React.FC = () => {
                                         className="kiosk-apt-time whitespace-nowrap font-serif tabular-nums text-muted-foreground"
                                         style={{ minWidth: wordyClock ? '4.6em' : '3.2em' }}
                                     >
-                                        {hhmm(a.start_time)}
+                                        {isAllDayOn(a, todayDate) ? t('kiosk:allDay') : hhmm(a.start_time)}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="kiosk-apt-title flex items-baseline gap-2 font-semibold"><EventIcon title={a.title} className="self-center" /><span className="min-w-0 truncate">{a.title}</span></p>
+                                        <p className={cn('kiosk-apt-title flex items-baseline gap-2', finished ? 'font-normal text-muted-foreground' : 'font-semibold')}><EventIcon title={a.title} className="self-center" /><span className="min-w-0 truncate">{a.title}</span></p>
                                         <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
                                             {a.location && (
                                                 <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{a.location}</span>
@@ -779,13 +811,53 @@ const Kiosk: React.FC = () => {
                                         </div>
                                     </div>
                                 </button>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </section>
 
                 {/* Right column */}
                 <div className="flex flex-col gap-5 lg:gap-6">
+                    {/* Tomorrow — always there, so a free day reads as free */}
+                    <section className={panelClass}>
+                        <h2 className="mb-4 flex items-center gap-2.5 font-serif text-h2">
+                            <CalendarDays className="h-6 w-6 text-primary" /> {t('kiosk:tomorrow')}
+                        </h2>
+                        {tomorrowAppointments.length === 0 ? (
+                            <p className="py-4 text-center text-body text-muted-foreground">{t('kiosk:empty.tomorrow')}</p>
+                        ) : (
+                            <div className="divide-y divide-border">
+                                {tomorrowAppointments.map((a) => (
+                                    <button
+                                        type="button"
+                                        key={a.occurrence_id || a.id}
+                                        aria-haspopup="dialog"
+                                        onClick={() => openDetail(a)}
+                                        className={cn(
+                                            'grid w-full grid-cols-[auto_1fr] items-baseline gap-3 rounded-input py-2.5 text-left transition-[background-color,opacity] active:bg-surface-2',
+                                            fadedUnlessTheirs(a.family_members_data),
+                                        )}
+                                    >
+                                        <span
+                                            className="whitespace-nowrap font-serif text-body tabular-nums text-muted-foreground"
+                                            style={{ minWidth: wordyClock ? '4.6em' : '3.2em' }}
+                                        >
+                                            {isAllDayOn(a, tomorrowDate) ? t('kiosk:allDay') : hhmm(a.start_time)}
+                                        </span>
+                                        <span className="flex min-w-0 items-center gap-2">
+                                            <EventIcon title={a.title} />
+                                            <span className="min-w-0 flex-1 truncate font-medium">{a.title}</span>
+                                            {(a.family_members_data || []).map((m) => (
+                                                <MemberAvatar key={m.id} name={m.name} color={m.color} photo={photoOf(m.id)} size={28} scaled />
+                                            ))}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+
                     {/* Meals */}
                     <section className={panelClass}>
                         <h2 className="mb-4 flex items-center gap-2.5 font-serif text-h2">

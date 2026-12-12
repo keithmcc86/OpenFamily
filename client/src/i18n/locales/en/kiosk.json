@@ -10,13 +10,15 @@
   "minutesShort": "min",
   "shopping": "Shopping list",
   "allDay": "All day",
+  "tomorrow": "Tomorrow",
   "undo": "Undo",
   "empty": {
     "appointments": "Nothing planned today",
     "meals": "No meals planned",
     "tasks": "All caught up ✨",
     "whereabouts": "Nobody scheduled today",
-    "shopping": "Nothing to buy"
+    "shopping": "Nothing to buy",
+    "tomorrow": "Nothing planned tomorrow"
   },
   "displaySettings": {
     "open": "Display settings",
