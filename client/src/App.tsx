@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './contexts/AuthContext';
 import { isNative, isServerConfigured } from './lib/serverConfig';
+import { useReloadOnNewVersion } from './hooks/useReloadOnNewVersion';
 import Layout from './components/layout/Layout';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
@@ -39,6 +40,8 @@ function App() {
         isModuleEnabled(key) ? element : <Navigate to="/" replace />;
 
     const [serverReady, setServerReady] = useState(isServerConfigured());
+    // Pick up a new version of the server's screens by itself, when nobody is touching them.
+    useReloadOnNewVersion();
 
     // Native app, first launch: ask which self-hosted server to connect to.
     if (isNative() && !serverReady) {
