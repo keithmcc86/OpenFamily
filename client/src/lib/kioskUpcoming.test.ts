@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    eventsOnDate, isAllDayOn, isFinished, minutesUntil, nextUp, weekStartOf, ymd,
+    eventsOnDate, isAllDayOn, isFinished, minutesUntil, nextUp, planningTimes, weekStartOf, ymd,
     NEXT_UP_MAX, NEXT_UP_WINDOW_MINUTES, type UpcomingItem,
 } from './kioskUpcoming';
 
@@ -36,6 +36,15 @@ describe('eventsOnDate', () => {
     it('puts an event with no end on its start date only', () => {
         expect(eventsOnDate([noEnd], '2026-03-05')).toEqual([noEnd]);
         expect(eventsOnDate([noEnd], '2026-03-06')).toEqual([]);
+    });
+    it('keeps an event ending exactly at midnight on its own day only', () => {
+        const evening = { start_time: '2026-03-05T19:00:00', end_time: '2026-03-06T00:00:00' };
+        expect(eventsOnDate([evening], '2026-03-05')).toEqual([evening]);
+        expect(eventsOnDate([evening], '2026-03-06')).toEqual([]);
+    });
+    it('still puts an event running past midnight on the next day', () => {
+        const late = { start_time: '2026-03-05T23:00:00', end_time: '2026-03-06T01:00:00' };
+        expect(eventsOnDate([late], '2026-03-06')).toEqual([late]);
     });
     it('keeps the input order', () => {
         expect(eventsOnDate([twoDay, dentist, allDay], '2026-03-05')).toEqual([twoDay, dentist, allDay]);
@@ -117,6 +126,12 @@ describe('nextUp', () => {
         expect(nextUp([theirs, other, untagged], now, 'p1').shown).toEqual([theirs]);
         expect(nextUp([theirs, other, untagged], now, null).shown).toEqual([theirs, other, untagged]);
     });
+    it('shows an event once when it is in both the today and the tomorrow list', () => {
+        const late = { start_time: '2026-03-05T23:00:00', end_time: '2026-03-06T01:00:00' };
+        const result = nextUp([late, late], at('2026-03-05T22:30:00'), null);
+        expect(result.shown).toEqual([late]);
+        expect(result.more).toBe(0);
+    });
     it('has nothing more when three or fewer are due', () => {
         expect(nextUp([dentist], at('2026-03-05T10:30:00'), null).more).toBe(0);
     });
@@ -135,5 +150,19 @@ describe('weekStartOf', () => {
     it('returns local midnight', () => {
         const start = weekStartOf(at('2026-03-08T15:00:00'), 1);
         expect([start.getHours(), start.getMinutes(), start.getSeconds()]).toEqual([0, 0, 0]);
+    });
+});
+
+describe('planningTimes', () => {
+    it('puts both times on the given day', () => {
+        expect(planningTimes('2026-03-05', '09:00:00', '15:30:00'))
+            .toEqual({ start_time: '2026-03-05T09:00:00', end_time: '2026-03-05T15:30:00' });
+    });
+    it('moves the end to the next day for an overnight entry', () => {
+        expect(planningTimes('2026-03-31', '22:00:00', '06:00:00'))
+            .toEqual({ start_time: '2026-03-31T22:00:00', end_time: '2026-04-01T06:00:00' });
+    });
+    it('keeps an overnight entry unfinished before it starts', () => {
+        expect(isFinished(planningTimes('2026-03-05', '22:00:00', '06:00:00'), at('2026-03-05T18:00:00'))).toBe(false);
     });
 });

@@ -14,7 +14,7 @@ import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
 import { describeKioskEvent } from '../lib/kioskEventDetail';
 import { isTheirs, orderTasksForKiosk } from '../lib/kioskPeople';
-import { eventsOnDate, isAllDayOn, isFinished, nextUp, weekStartOf, ymd } from '../lib/kioskUpcoming';
+import { eventsOnDate, isAllDayOn, isFinished, nextUp, planningTimes, weekStartOf, ymd } from '../lib/kioskUpcoming';
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { EventIcon } from '../components/app/EventIcon';
 import { NextUpBanner } from '../components/app/NextUpBanner';
@@ -531,8 +531,7 @@ const Kiosk: React.FC = () => {
     const planningAsAppointment = (p: PlanningEntry, date: string): Appointment => ({
         id: `planning-${p.id}`,
         title: p.title,
-        start_time: `${date}T${p.start_time.slice(0, 8)}`,
-        end_time: `${date}T${p.end_time.slice(0, 8)}`,
+        ...planningTimes(date, p.start_time, p.end_time),
         location: p.location,
         family_members_data: peopleOf(p),
     });

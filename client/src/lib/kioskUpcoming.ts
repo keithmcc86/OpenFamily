@@ -28,9 +28,13 @@ export const ymd = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() +
 const startDate = (item: UpcomingItem) => item.start_time.slice(0, 10);
 const lastDate = (item: UpcomingItem) => (item.end_time ? item.end_time.slice(0, 10) : startDate(item));
 
+/** An end of exactly midnight belongs to the day before: a 19:00–00:00 evening is not on the next day. */
+const endsAtStartOf = (item: UpcomingItem, date: string) =>
+    startDate(item) < date && /^\d{4}-\d{2}-\d{2}T00:00(:00)?$/.test(item.end_time ?? '') && lastDate(item) === date;
+
 /** The events whose days include `date`, in the order given. */
 export const eventsOnDate = <T extends UpcomingItem>(items: readonly T[], date: string): T[] =>
-    items.filter((item) => startDate(item) <= date && date <= lastDate(item));
+    items.filter((item) => startDate(item) <= date && date <= lastDate(item) && !endsAtStartOf(item, date));
 
 /** All-day on `date`: marked all-day, a birthday row, or begun on an earlier day. */
 export const isAllDayOn = (item: UpcomingItem, date: string): boolean =>
@@ -56,7 +60,8 @@ export const nextUp = <T extends UpcomingItem>(
     selectedId: string | null,
 ): { shown: T[]; more: number } => {
     const window = NEXT_UP_WINDOW_MINUTES * MINUTE;
-    const due = items
+    // An event running past midnight is in both the today and the tomorrow list: once is enough.
+    const due = [...new Set(items)]
         .filter((item) => !isAllDayOn(item, startDate(item)))
         .filter((item) => {
             const ahead = new Date(item.start_time).getTime() - now.getTime();
@@ -74,4 +79,17 @@ export const weekStartOf = (date: Date, firstDay: number): Date => {
     const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     start.setDate(start.getDate() - ((start.getDay() - firstDay + 7) % 7));
     return start;
+};
+
+/**
+ * A planning entry's times on `date`. An entry that ends earlier than it
+ * starts runs overnight, so its end is on the next day.
+ */
+export const planningTimes = (date: string, start: string, end: string): { start_time: string; end_time: string } => {
+    const startTime = start.slice(0, 8);
+    const endTime = end.slice(0, 8);
+    const endDate = endTime < startTime
+        ? ymd(new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)) + 1))
+        : date;
+    return { start_time: `${date}T${startTime}`, end_time: `${endDate}T${endTime}` };
 };
