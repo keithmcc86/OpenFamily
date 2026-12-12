@@ -6,6 +6,7 @@ import { Input } from '../components/ui/Input';
 import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 import { Server } from 'lucide-react';
 import { pingServer, setServerUrl } from '../lib/serverConfig';
+import { reloadShell } from '../lib/serverShell';
 
 /**
  * First-run screen for the native app: the user enters the address of their own
@@ -34,6 +35,13 @@ const ServerSetup: React.FC<{ onConfigured: () => void }> = ({ onConfigured }) =
                 return;
             }
             await setServerUrl(clean);
+            // The app starts over and opens the server's own screens.
+            try {
+                await reloadShell();
+                return;
+            } catch {
+                /* No restart available: carry on with the bundled screens. */
+            }
             onConfigured();
         } finally {
             setLoading(false);

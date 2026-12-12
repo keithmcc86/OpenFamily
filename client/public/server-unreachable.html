@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!--
+  Shown by the Android app (Capacitor server.errorPath) when the family's
+  server doesn't answer. It is served from the app's own files, and anything
+  it linked to would be fetched from that same (down) server, so it stands
+  alone: inline style and script only.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenFamily</title>
+<style>
+  :root { color-scheme: light dark; --bg: #F7F2E9; --card: #ffffff; --fg: #2b2620; --muted: #7a7166; --primary: #DC4A60; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1c1916; --card: #26221e; --fg: #f3ede4; --muted: #a89f93; } }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--fg);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 24px; box-sizing: border-box; }
+  main { background: var(--card); border-radius: 20px; padding: 40px 36px; max-width: 520px; width: 100%; text-align: center;
+         box-shadow: 0 8px 30px rgba(0,0,0,.08); }
+  .icon { width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 14%, transparent);
+          display: flex; align-items: center; justify-content: center; font-size: 30px; color: var(--primary); }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 28px; margin: 0 0 10px; }
+  p { color: var(--muted); font-size: 18px; margin: 0 0 28px; }
+  .buttons { display: flex; flex-direction: column; gap: 12px; }
+  button { font: inherit; font-size: 18px; padding: 14px 20px; border-radius: 12px; border: 0; cursor: pointer; }
+  #retry { background: var(--primary); color: #fff; font-weight: 600; }
+  #change { background: transparent; color: var(--fg); border: 1px solid color-mix(in srgb, var(--fg) 20%, transparent); }
+</style>
+</head>
+<body>
+<main>
+  <div class="icon" aria-hidden="true">⟳</div>
+  <h1 id="title"></h1>
+  <p id="line"></p>
+  <div class="buttons">
+    <button id="retry" type="button"></button>
+    <button id="change" type="button"></button>
+  </div>
+</main>
+<script>
+(function () {
+  var STRINGS = {
+    ca: { title: "No es pot connectar amb el servidor", line: "L'aplicació continuarà provant-ho.", retry: "Torna-ho a provar", change: "Canvia l'adreça del servidor" },
+    de: { title: "Server nicht erreichbar", line: "Die App versucht es weiter.", retry: "Erneut versuchen", change: "Serveradresse ändern" },
+    en: { title: "Can't reach the server", line: "The app will keep trying.", retry: "Try again", change: "Change server address" },
+    es: { title: "No se puede conectar con el servidor", line: "La aplicación seguirá intentándolo.", retry: "Reintentar", change: "Cambiar la dirección del servidor" },
+    fr: { title: "Impossible de joindre le serveur", line: "L'application va continuer d'essayer.", retry: "Réessayer", change: "Changer l'adresse du serveur" },
+    ja: { title: "サーバーに接続できません", line: "アプリは接続を試み続けます。", retry: "再試行", change: "サーバーのアドレスを変更" },
+    pt: { title: "Não foi possível conectar ao servidor", line: "O app continuará tentando.", retry: "Tentar novamente", change: "Alterar endereço do servidor" },
+    ru: { title: "Нет связи с сервером", line: "Приложение будет пытаться подключиться снова.", retry: "Повторить", change: "Изменить адрес сервера" },
+    zh: { title: "无法连接到服务器", line: "应用将继续尝试连接。", retry: "重试", change: "更改服务器地址" }
+  };
+  var RETRY_MS = 30000;
+
+  var lang = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  var s = STRINGS[lang] || STRINGS.en;
+  document.documentElement.lang = STRINGS[lang] ? lang : 'en';
+  document.getElementById('title').textContent = s.title;
+  document.getElementById('line').textContent = s.line;
+  document.getElementById('retry').textContent = s.retry;
+  document.getElementById('change').textContent = s.change;
+
+  var shell = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ServerShell;
+  var reload = function () { if (shell) shell.reload(); else window.location.replace('/'); };
+  document.getElementById('retry').addEventListener('click', reload);
+  if (shell) document.getElementById('change').addEventListener('click', function () { shell.forget(); });
+  else document.getElementById('change').style.display = 'none';
+
+  // This page has the server's address as its own; once the server answers
+  // again, start over on its screens. Checking first avoids a restart (and a
+  // flash) every half-minute while it is still down.
+  setInterval(function () {
+    fetch('/', { cache: 'no-store' }).then(function (response) { if (response.ok) reload(); }, function () {});
+  }, RETRY_MS);
+})();
+</script>
+</body>
+</html>

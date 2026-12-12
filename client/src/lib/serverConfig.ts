@@ -25,23 +25,31 @@ const stripTrailingSlash = (u: string) => u.trim().replace(/\/+$/, '');
 // Synchronously-cached value so the API client and WebSocket can stay sync.
 let cachedServerUrl = '';
 
+/**
+ * The address to use. The app store (Preferences) is the one the app reads at
+ * start-up to open the server, so when it can be read it decides alone: an
+ * address the app has forgotten stays forgotten even if a backup copy in
+ * localStorage still has it. The backup copy only counts when the store can't
+ * be read.
+ */
+export const chooseSavedServerUrl = (
+    store: { readable: boolean; value: string | null },
+    backup: string | null,
+): string => stripTrailingSlash((store.readable ? store.value : backup) || '');
+
 /** Load the saved server URL once, before the app renders. No-op on the web. */
 export async function initServerConfig(): Promise<void> {
     if (!isNative()) return;
+    let store: { readable: boolean; value: string | null } = { readable: false, value: null };
     try {
         const { value } = await Preferences.get({ key: KEY });
-        if (value) {
-            cachedServerUrl = stripTrailingSlash(value);
-            return;
-        }
+        store = { readable: true, value };
     } catch {
-        /* Preferences unavailable — fall back to localStorage below */
+        /* Preferences unavailable — the localStorage copy decides */
     }
-    try {
-        cachedServerUrl = stripTrailingSlash(localStorage.getItem(KEY) || '');
-    } catch {
-        cachedServerUrl = '';
-    }
+    let backup: string | null = null;
+    try { backup = localStorage.getItem(KEY); } catch { /* ignore */ }
+    cachedServerUrl = chooseSavedServerUrl(store, backup);
 }
 
 export function getServerUrl(): string {

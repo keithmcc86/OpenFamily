@@ -16,6 +16,7 @@ import WebhooksCard from '../components/app/WebhooksCard';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAuth } from '../contexts/AuthContext';
 import { isNative, getServerUrl, clearServerUrl } from '../lib/serverConfig';
+import { forgetServer } from '../lib/serverShell';
 import { useCategories, CATEGORY_MODULES, type CategoryModule } from '../hooks/useCategories';
 import { refreshAiStatus } from '../lib/aiStatus';
 import { aiErrorKey } from '../components/app/MagicInput';
@@ -904,7 +905,7 @@ const Settings: React.FC = () => {
                                     variant="secondary"
                                     size="sm"
                                     className="mt-4"
-                                    onClick={() => { void clearServerUrl().then(() => window.location.reload()); }}
+                                    onClick={() => { void clearServerUrl().then(() => forgetServer()); }}
                                 >
                                     <Server className="mr-2 h-4 w-4" />
                                     {t('server:settings.change')}
