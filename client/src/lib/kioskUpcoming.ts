@@ -1,0 +1,77 @@
+/**
+ * What is coming up on the kiosk: which events fall on a day, which count as
+ * all-day there, which are finished, and which are in the "Next up" banner.
+ * Pure, so it can be tested in node. Timestamps are the API's naive local
+ * strings ("YYYY-MM-DDTHH:mm:ss"): dates are read from the text, times are
+ * parsed as local.
+ */
+import { isTheirs } from './kioskPeople';
+
+export interface UpcomingItem {
+    start_time: string;
+    end_time?: string | null;
+    is_all_day?: boolean;
+    kind?: 'birthday';
+    family_members_data?: ReadonlyArray<{ id: string }>;
+}
+
+/** An event enters the banner this many minutes before it starts. */
+export const NEXT_UP_WINDOW_MINUTES = 60;
+/** At most this many events side by side; the rest are counted. */
+export const NEXT_UP_MAX = 3;
+
+const MINUTE = 60_000;
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export const ymd = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+const startDate = (item: UpcomingItem) => item.start_time.slice(0, 10);
+const lastDate = (item: UpcomingItem) => (item.end_time ? item.end_time.slice(0, 10) : startDate(item));
+
+/** The events whose days include `date`, in the order given. */
+export const eventsOnDate = <T extends UpcomingItem>(items: readonly T[], date: string): T[] =>
+    items.filter((item) => startDate(item) <= date && date <= lastDate(item));
+
+/** All-day on `date`: marked all-day, a birthday row, or begun on an earlier day. */
+export const isAllDayOn = (item: UpcomingItem, date: string): boolean =>
+    item.is_all_day === true || item.kind === 'birthday' || startDate(item) < date;
+
+/** Over: the end has passed, or, with no end, an hour after the start. All-day events never are on their day. */
+export const isFinished = (item: UpcomingItem, now: Date): boolean => {
+    if (isAllDayOn(item, ymd(now))) return false;
+    const end = item.end_time
+        ? new Date(item.end_time).getTime()
+        : new Date(item.start_time).getTime() + 60 * MINUTE;
+    return end < now.getTime();
+};
+
+/** Whole minutes until `start`, rounded up. */
+export const minutesUntil = (start: string, now: Date): number =>
+    Math.ceil((new Date(start).getTime() - now.getTime()) / MINUTE);
+
+/** The timed events starting within the next hour (soonest first, ties in input order), capped, and how many more. */
+export const nextUp = <T extends UpcomingItem>(
+    items: readonly T[],
+    now: Date,
+    selectedId: string | null,
+): { shown: T[]; more: number } => {
+    const window = NEXT_UP_WINDOW_MINUTES * MINUTE;
+    const due = items
+        .filter((item) => !isAllDayOn(item, startDate(item)))
+        .filter((item) => {
+            const ahead = new Date(item.start_time).getTime() - now.getTime();
+            return ahead > 0 && ahead <= window;
+        })
+        .filter((item) => isTheirs(item.family_members_data, selectedId))
+        .map((item, index) => ({ item, index }))
+        .sort((a, b) => a.item.start_time.localeCompare(b.item.start_time) || a.index - b.index)
+        .map(({ item }) => item);
+    return { shown: due.slice(0, NEXT_UP_MAX), more: Math.max(0, due.length - NEXT_UP_MAX) };
+};
+
+/** Local midnight of the first day of `date`'s week; `firstDay` 0 = Sunday … 6 = Saturday. */
+export const weekStartOf = (date: Date, firstDay: number): Date => {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    start.setDate(start.getDate() - ((start.getDay() - firstDay + 7) % 7));
+    return start;
+};
