@@ -9,6 +9,7 @@ import React, {
 import { useAuth } from './AuthContext';
 import { api } from '../lib/api';
 import { wsBase } from '../lib/serverConfig';
+import { WS_OPEN_EVENT } from '../lib/appVersion';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -101,6 +102,8 @@ export const WebSocketProvider: React.FC<{ children: ReactNode }> = ({ children 
 
         ws.onopen = () => {
             reconnectDelay.current = RECONNECT_DELAY_MS;
+            // A reopened connection often means the server restarted, maybe with a new version.
+            window.dispatchEvent(new Event(WS_OPEN_EVENT));
 
             // Authenticate with JWT; never send the raw userId
             ws.send(JSON.stringify({ type: 'auth', token: api.getToken() }));

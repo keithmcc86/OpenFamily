@@ -17,10 +17,14 @@ export default defineConfig(({ mode }) => {
 
     return {
         base: isDemo ? (process.env.VITE_DEMO_BASE || '/OpenFamily/demo/') : '/',
+        // Whether this build has a service worker; main.tsx registers it, but
+        // only in a browser (inside the app it would keep old screens).
+        define: { __OPENFAMILY_PWA__: JSON.stringify(usePwa) },
         plugins: [
             react(),
             ...(usePwa ? [VitePWA({
                 registerType: 'autoUpdate',
+                injectRegister: false,
                 strategies: 'injectManifest',
                 srcDir: 'src',
                 filename: 'sw.js',
