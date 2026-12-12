@@ -11,6 +11,9 @@
   "shopping": "Llista de la compra",
   "allDay": "Tot el dia",
   "tomorrow": "Demà",
+  "nextUp": "A continuació",
+  "inMinutes": "d'aquí a {{minutes}} min",
+  "more": "+{{number}} més",
   "undo": "Desfés",
   "empty": {
     "appointments": "No hi ha res planificat per avui",

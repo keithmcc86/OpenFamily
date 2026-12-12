@@ -11,6 +11,9 @@
   "shopping": "Список покупок",
   "allDay": "Весь день",
   "tomorrow": "Завтра",
+  "nextUp": "Далее",
+  "inMinutes": "через {{minutes}} мин",
+  "more": "ещё {{number}}",
   "undo": "Отменить",
   "empty": {
     "appointments": "На сегодня ничего не запланировано",

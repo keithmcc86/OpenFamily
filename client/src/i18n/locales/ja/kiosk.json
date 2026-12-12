@@ -11,6 +11,9 @@
   "shopping": "買い物リスト",
   "allDay": "終日",
   "tomorrow": "明日",
+  "nextUp": "次の予定",
+  "inMinutes": "あと{{minutes}}分",
+  "more": "他{{number}}件",
   "undo": "元に戻す",
   "empty": {
     "appointments": "今日の予定はありません",

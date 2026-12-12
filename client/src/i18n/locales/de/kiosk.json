@@ -11,6 +11,9 @@
   "shopping": "Einkaufsliste",
   "allDay": "Ganztägig",
   "tomorrow": "Morgen",
+  "nextUp": "Als Nächstes",
+  "inMinutes": "in {{minutes}} Min.",
+  "more": "+{{number}} weitere",
   "undo": "Rückgängig",
   "empty": {
     "appointments": "Heute nichts geplant",

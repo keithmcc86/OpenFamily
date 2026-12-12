@@ -14,9 +14,10 @@ import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
 import { describeKioskEvent } from '../lib/kioskEventDetail';
 import { isTheirs, orderTasksForKiosk } from '../lib/kioskPeople';
-import { eventsOnDate, isAllDayOn, isFinished, weekStartOf, ymd } from '../lib/kioskUpcoming';
+import { eventsOnDate, isAllDayOn, isFinished, nextUp, weekStartOf, ymd } from '../lib/kioskUpcoming';
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { EventIcon } from '../components/app/EventIcon';
+import { NextUpBanner } from '../components/app/NextUpBanner';
 import FamilyNotes, { type FamilyNote } from '../components/app/FamilyNotes';
 import KioskScreensaver, { type ScreensaverStyle } from '../components/app/KioskScreensaver';
 
@@ -558,6 +559,12 @@ const Kiosk: React.FC = () => {
         return [...tomorrowAppts, ...fromPlanning].sort((a, b) => a.start_time.localeCompare(b.start_time));
     }, [tomorrowAppts, planning, planningNextWeek, tomorrowDate, todayDate, isModuleEnabled]);
 
+    // What starts within the hour, today or just after midnight; the person filter narrows it.
+    const banner = useMemo(
+        () => nextUp([...todayAppointments, ...tomorrowAppointments], now, selectedMemberId),
+        [todayAppointments, tomorrowAppointments, now, selectedMemberId],
+    );
+
     const whereabouts = useMemo(() => {
         const date = ymd(new Date());
         const rows = todayPlanning.map((p) => ({
@@ -764,6 +771,15 @@ const Kiosk: React.FC = () => {
                     })}
                 </div>
             )}
+
+            <NextUpBanner
+                shown={banner.shown}
+                more={banner.more}
+                now={now}
+                photoOf={photoOf}
+                onOpen={openDetail}
+                className="px-6 pt-5 lg:px-12"
+            />
 
             <main className="grid grid-cols-1 gap-5 px-6 pb-10 pt-6 lg:grid-cols-3 lg:gap-6 lg:px-12">
                 {/* Schedule — wide column */}

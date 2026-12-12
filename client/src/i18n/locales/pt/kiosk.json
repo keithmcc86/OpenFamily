@@ -11,6 +11,9 @@
   "shopping": "Lista de compras",
   "allDay": "Dia inteiro",
   "tomorrow": "Amanhã",
+  "nextUp": "A seguir",
+  "inMinutes": "em {{minutes}} min",
+  "more": "+{{number}} mais",
   "undo": "Desfazer",
   "empty": {
     "appointments": "Nada planejado para hoje",

@@ -11,6 +11,9 @@
   "shopping": "Shopping list",
   "allDay": "All day",
   "tomorrow": "Tomorrow",
+  "nextUp": "Next up",
+  "inMinutes": "in {{minutes}} min",
+  "more": "+{{number}} more",
   "undo": "Undo",
   "empty": {
     "appointments": "Nothing planned today",

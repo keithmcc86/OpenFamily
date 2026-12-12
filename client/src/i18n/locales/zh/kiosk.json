@@ -11,6 +11,9 @@
   "shopping": "购物清单",
   "allDay": "全天",
   "tomorrow": "明天",
+  "nextUp": "接下来",
+  "inMinutes": "{{minutes}} 分钟后",
+  "more": "另有 {{number}} 项",
   "undo": "撤销",
   "empty": {
     "appointments": "今天暂无安排",

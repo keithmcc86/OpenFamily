@@ -11,6 +11,9 @@
   "shopping": "Liste de courses",
   "allDay": "Toute la journée",
   "tomorrow": "Demain",
+  "nextUp": "À suivre",
+  "inMinutes": "dans {{minutes}} min",
+  "more": "+{{number}} de plus",
   "undo": "Annuler",
   "empty": {
     "appointments": "Rien de prévu aujourd'hui",
