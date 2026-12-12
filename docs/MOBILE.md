@@ -54,6 +54,30 @@ Point people at the GitHub Release download URL above. For **automatic updates**
 app store, they can add the repo to [Obtainium](https://github.com/ImranR98/Obtainium),
 which tracks GitHub Releases and updates the APK on its own.
 
+## Updates that install over the top (sideloading)
+
+Android only installs a new APK over an old one when both are signed with the
+same key. The workflow's default debug build is signed with a throwaway key made
+on each GitHub runner, so every build looks like a different app and has to be
+uninstalled first (losing the app's settings).
+
+To fix that, give your repository (or fork) these four **Actions secrets**; the
+workflow then signs every APK with that one key (`client/android/build-apk.sh`):
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | the keystore file, base64-encoded on one line |
+| `ANDROID_KEYSTORE_PASSWORD` | its store password |
+| `ANDROID_KEY_ALIAS` | the key's alias |
+| `ANDROID_KEY_PASSWORD` | the key's password |
+
+Create the keystore as in step 1 below and keep it (and its passwords) backed
+up: losing it means one more uninstall. Switching from debug-signed to
+release-signed APKs needs one last uninstall.
+
+The app also opens the saved server's own screens instead of its bundled copy,
+so most updates (screens) reach the device with the server and need no new APK.
+
 ## Release signing (only for an app store)
 
 Sideloaded debug APKs don't need this. Google Play requires a **release-signed

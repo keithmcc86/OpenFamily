@@ -4,9 +4,12 @@ name: Android APK
 # The app is a thin client: at first launch it asks for the user's own
 # self-hosted server URL (see client/src/pages/ServerSetup.tsx).
 #
-# This produces a DEBUG-signed APK (installable by sideloading / suitable for
-# GitHub Releases and testing). For a Play Store upload you'd add a release
-# keystore (see docs/MOBILE.md).
+# Signing: with the repository secrets ANDROID_KEYSTORE_BASE64,
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD set, the
+# APK is release-signed with that permanent key, so a new APK installs over the
+# old one and keeps the app's settings. Without them it is DEBUG-signed with a
+# throwaway key, as before (installable by sideloading; Android refuses it as an
+# update). See docs/MOBILE.md.
 
 on:
   push:
@@ -62,16 +65,14 @@ jobs:
             npx cap sync android
           fi
 
-      - name: Build debug APK
-        working-directory: client/android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Rename APK
-        run: |
-          mkdir -p dist/android
-          cp client/android/app/build/outputs/apk/debug/app-debug.apk dist/android/OpenFamily.apk
+      - name: Build APK
+        # Secrets reach the script only through the environment; it never prints them.
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: sh client/android/build-apk.sh
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
