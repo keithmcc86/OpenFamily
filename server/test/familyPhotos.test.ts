@@ -87,4 +87,31 @@ describe('family member photos', () => {
         expect((await update(id, { name: 'Annie' })).status).toBe(200);
         expect(await photoOf(id)).toBe(PHOTO);
     });
+    it('refuses to create a member with something that is not an image, creating nobody', async () => {
+        const res = await create({ name: 'Ann', avatar_url: 'https://example.org/a.jpg' });
+        expect(res.status).toBe(400);
+        const all = await request(app).get('/api/family').set('Authorization', `Bearer ${token}`);
+        expect(all.body.data).toEqual([]);
+    });
+
+    it('refuses a photo that is not text at all', async () => {
+        const id = (await create({ name: 'Ann', avatar_url: PHOTO })).body.data.id;
+        const res = await update(id, { avatar_url: 42 });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toBe('Invalid image format');
+        expect(await photoOf(id)).toBe(PHOTO);
+    });
+
+    it('returns the photo when one member is read on its own', async () => {
+        const id = (await create({ name: 'Ann', avatar_url: PHOTO })).body.data.id;
+        const res = await request(app).get(`/api/family/${id}`).set('Authorization', `Bearer ${token}`);
+        expect(res.status).toBe(200);
+        expect(res.body.data.avatar_url).toBe(PHOTO);
+    });
+
+    it("checks an account's own photo the same way as a member's", async () => {
+        const res = await request(app).put('/api/auth/profile').set('Authorization', `Bearer ${token}`).send({ avatar_url: 42 });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toBe('Invalid image format');
+    });
 });

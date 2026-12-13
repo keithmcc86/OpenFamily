@@ -14,6 +14,7 @@ import { buildAuthPayload } from '../lib/authPayload';
 import { revokeUserSessions } from '../lib/authTokens';
 import { acceptInviteForNewUser, checkInvite } from '../lib/invites';
 import { isAcceptablePassword, MIN_PASSWORD_LENGTH } from '../lib/passwordPolicy';
+import { avatarRefusal } from '../lib/avatarDataUrl';
 
 const router = Router();
 
@@ -403,16 +404,11 @@ router.put('/profile', authMiddleware, async (req: AuthRequest, res) => {
             values.push(cleaned);
         }
 
-        if (avatar_url === null) {
-            fields.push(`avatar_url = $${idx++}`);
-            values.push(null);
-        } else if (typeof avatar_url === 'string') {
-            // Accept only data-URL images and cap the size (~1.5 MB of base64).
-            if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/.test(avatar_url)) {
-                return res.status(400).json({ success: false, error: 'Invalid image format' });
-            }
-            if (avatar_url.length > 1_500_000) {
-                return res.status(400).json({ success: false, error: 'Image trop volumineuse' });
+        if (avatar_url !== undefined) {
+            // The same rule as a family member's photo: a data-URL image of capped size, or null.
+            const avatarError = avatarRefusal(avatar_url);
+            if (avatarError) {
+                return res.status(400).json({ success: false, error: avatarError });
             }
             fields.push(`avatar_url = $${idx++}`);
             values.push(avatar_url);

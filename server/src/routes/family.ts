@@ -3,20 +3,13 @@ import { query } from '../db';
 import { authMiddleware, requireParent, AuthRequest } from '../middleware/auth';
 import { parseStringArray, serializeStringArray, toNullIfEmpty } from '../lib/normalize';
 import { broadcast } from '../lib/broadcaster';
-import { checkAvatarDataUrl } from '../lib/avatarDataUrl';
+import { avatarRefusal } from '../lib/avatarDataUrl';
 
 const router = Router();
 router.use(authMiddleware);
 
 const DEFAULT_ROLE = 'Autre';
 const DEFAULT_COLOR = '#FF4466';
-
-const avatarRefusal = (value: unknown): string | null => {
-    const verdict = checkAvatarDataUrl(value);
-    if (verdict === 'format') return 'Invalid image format';
-    if (verdict === 'size') return 'Image too large';
-    return null;
-};
 
 const isValidHexColor = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
 

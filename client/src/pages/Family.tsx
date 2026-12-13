@@ -8,6 +8,7 @@ import { Card, CardContent, Button, Dialog, Input, Select, Textarea, Badge } fro
 import { DEFAULT_FAMILY_COLOR, FAMILY_COLOR_PRESETS } from '../design/colorPresets';
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { toSquarePhoto } from '../lib/squarePhoto';
+import { withoutUnchangedPhoto } from '../lib/memberPayload';
 
 const COLOR_KEYS = ['coral', 'orange', 'yellow', 'green', 'cyan', 'blue', 'indigo', 'pink'];
 
@@ -339,7 +340,7 @@ const Family: React.FC = () => {
             };
 
             if (editingMember) {
-                await api.put(`/api/family/${editingMember.id}`, payload);
+                await api.put(`/api/family/${editingMember.id}`, withoutUnchangedPhoto(payload, editingMember));
                 // Account link is a separate, owner-only endpoint - only call it on change.
                 if (isOwner && (formData.linked_user_id || '') !== (editingMember.linked_user_id || '')) {
                     await api.put(`/api/family/${editingMember.id}/link`, {
@@ -459,7 +460,7 @@ const Family: React.FC = () => {
                         <Card key={member.id} className="hover:shadow-lg transition-shadow">
                             <CardContent className="p-6">
                                 <div className="flex items-start gap-4 mb-4">
-                                    <MemberAvatar name={member.name} color={member.color} photo={member.avatar_url} size={64} />
+                                    <MemberAvatar name={member.name} color={member.color} photo={member.avatar_url} size={64} decorative />
                                     <div className="flex-1 min-w-0">
                                         <h3 className="text-body font-semibold truncate">{member.name}</h3>
                                         <Badge variant="primary" className="mt-1">

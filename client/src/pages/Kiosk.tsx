@@ -13,7 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
 import { currentVersionOf, describeKioskEvent, kioskWhen } from '../lib/kioskEventDetail';
-import { isTheirs, orderTasksForKiosk } from '../lib/kioskPeople';
+import { isTheirs, orderTasksForKiosk, selectionStillValid } from '../lib/kioskPeople';
 import { eventsOnDate, isAllDayOn, isFinished, nextUp, planningAsEvent, weekStartOf, ymd } from '../lib/kioskUpcoming';
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { EventIcon } from '../components/app/EventIcon';
@@ -337,6 +337,11 @@ const Kiosk: React.FC = () => {
     useWebSocketUpdates('shopping', () => void loadAll());
     useWebSocketUpdates('notes', () => void loadAll());
     useWebSocketUpdates('family', () => void loadAll());
+
+    // A member removed from the family drops out of the selection at once.
+    useEffect(() => {
+        setSelectedMemberId((selected) => selectionStillValid(selected, family));
+    }, [family]);
 
     // The selection clears 30 s after the screen was last touched, but never
     // while an event's detail panel is open.
@@ -771,7 +776,7 @@ const Kiosk: React.FC = () => {
                                     selectedMemberId !== null && !selected && 'opacity-40',
                                 )}
                             >
-                                <MemberAvatar name={m.name} color={m.color} photo={m.avatar_url} size={56} scaled />
+                                <MemberAvatar name={m.name} color={m.color} photo={m.avatar_url} size={56} scaled decorative />
                             </button>
                         );
                     })}
@@ -827,7 +832,7 @@ const Kiosk: React.FC = () => {
                                             )}
                                             {(a.family_members_data || []).map((m) => (
                                                 <span key={m.id} className="inline-flex items-center gap-2">
-                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={32} scaled />
+                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={32} scaled decorative />
                                                     {m.name}
                                                 </span>
                                             ))}
@@ -948,7 +953,7 @@ const Kiosk: React.FC = () => {
                                         >
                                         <span className="flex shrink-0 items-center -space-x-2">
                                             {row.people.map((person) => (
-                                                <MemberAvatar key={person.id} name={person.name} color={person.color} photo={photoOf(person.id)} size={32} scaled />
+                                                <MemberAvatar key={person.id} name={person.name} color={person.color} photo={photoOf(person.id)} size={32} scaled decorative />
                                             ))}
                                         </span>
                                         <span className="shrink-0 font-medium">{row.people.map((person) => person.name).join(', ')}</span>
@@ -1354,7 +1359,7 @@ const Kiosk: React.FC = () => {
                                         <div className="flex flex-wrap gap-x-4 gap-y-1">
                                             {d.members.map((m) => (
                                                 <span key={m.id} className="inline-flex items-center gap-2">
-                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={40} scaled />
+                                                    <MemberAvatar name={m.name} color={m.color} photo={photoOf(m.id)} size={40} scaled decorative />
                                                     {m.name}
                                                 </span>
                                             ))}
