@@ -419,4 +419,12 @@ export const coreMigrations: readonly Migration[] = [
              )`,
         ],
     },
+    {
+        // The family's own yearly days (an anniversary...), which the kiosk
+        // celebrates: JSON text on the owner's row, like disabled_modules.
+        id: 'core/0020-family-days',
+        statements: [
+            'ALTER TABLE users ADD COLUMN family_days TEXT',
+        ],
+    },
 ];

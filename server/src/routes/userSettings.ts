@@ -3,6 +3,7 @@ import { query } from '../db';
 import { authMiddleware, AuthRequest, requireParent } from '../middleware/auth';
 import { isLanguageCode } from '../lib/languages';
 import { canonicalTimeZone, forgetFamilyTimeZones, isTimeZone, serverTimeZone } from '../lib/timeZone';
+import { parseFamilyDays, validFamilyDays } from '../lib/familyDays';
 
 const router = Router();
 
@@ -288,6 +289,43 @@ router.put('/modules', authMiddleware, requireParent, async (req: AuthRequest, r
         });
     } catch (error) {
         console.error('Update modules error:', error);
+        return res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+});
+
+// The family's own yearly days, which the kiosk celebrates. Family-wide: read
+// from and written to the owner's row; every member reads, parents write.
+// GET /api/auth/family-days → { days: FamilyDay[] }
+router.get('/family-days', authMiddleware, async (req: AuthRequest, res) => {
+    try {
+        const result = await query('SELECT family_days FROM users WHERE id = $1', [req.userId]);
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'User not found' });
+        }
+        return res.json({ success: true, data: { days: parseFamilyDays(result.rows[0].family_days) } });
+    } catch (error) {
+        console.error('Get family days error:', error);
+        return res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+});
+
+// PUT /api/auth/family-days - body: { days: FamilyDay[] } (parents). The whole list.
+router.put('/family-days', authMiddleware, requireParent, async (req: AuthRequest, res) => {
+    try {
+        const days = validFamilyDays((req.body ?? {}).days);
+        if (!days) {
+            return res.status(400).json({ success: false, error: 'invalid_family_days' });
+        }
+        const result = await query(
+            'UPDATE users SET family_days = $1 WHERE id = $2 RETURNING family_days',
+            [JSON.stringify(days), req.userId],
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'User not found' });
+        }
+        return res.json({ success: true, data: { days: parseFamilyDays(result.rows[0].family_days) } });
+    } catch (error) {
+        console.error('Update family days error:', error);
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });
