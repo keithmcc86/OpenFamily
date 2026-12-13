@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { VERSION_CHECK_MS, WS_OPEN_EVENT, entryScriptFrom, isEditable, shouldReload } from '../lib/appVersion';
+import { VERSION_CHECK_MS, WS_OPEN_EVENT, entryScriptFrom, isEditable, openFamilyVersionOf, shouldReload } from '../lib/appVersion';
 
 const IDLE_POLL_MS = 10_000;
 const ACTIVITY = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'input', 'touchstart'] as const;
@@ -26,7 +26,7 @@ export function useReloadOnNewVersion(): void {
             try {
                 const response = await fetch('/', { cache: 'no-store' });
                 if (!response.ok) return;
-                const found = entryScriptFrom(await response.text());
+                const found = openFamilyVersionOf(await response.text());
                 if (found !== null) latest = found;
             } catch {
                 /* Server unreachable or restarting: try again later. */

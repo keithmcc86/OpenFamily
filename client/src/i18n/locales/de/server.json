@@ -9,12 +9,14 @@
   "errors": {
     "invalid": "Gib eine gültige URL ein, die mit http:// oder https:// beginnt",
     "unreachable": "Dieser Server ist nicht erreichbar. Prüfe die Adresse und ob der Server läuft.",
-    "notScreens": "Diese Adresse antwortet, liefert aber nicht die OpenFamily-Oberfläche. Verwende die Adresse, die du im Browser öffnest."
+    "notScreens": "Diese Adresse antwortet, liefert aber nicht die OpenFamily-Oberfläche. Verwende die Adresse, die du im Browser öffnest.",
+    "underscore": "Die App kann keinen Servernamen mit Unterstrich (_) öffnen. Verwende die IP-Adresse des Servers oder einen Namen ohne Unterstrich."
   },
   "settings": {
     "title": "Server",
     "connectedTo": "Verbunden mit {{url}}",
     "change": "Server wechseln",
-    "disconnect": "Trennen"
+    "disconnect": "Trennen",
+    "changeFailed": "Die App konnte nicht neu starten. Schließe sie und öffne sie erneut, um einen anderen Server zu wählen."
   }
 }

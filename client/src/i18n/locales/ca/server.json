@@ -9,12 +9,14 @@
   "errors": {
     "invalid": "Introdueix un URL vàlid que comenci per http:// o https://",
     "unreachable": "No s’ha pogut accedir al servidor. Comprova l’adreça i que el servidor estigui en funcionament.",
-    "notScreens": "Aquesta adreça respon, però no serveix les pantalles d'OpenFamily. Fes servir l'adreça que obres al navegador."
+    "notScreens": "Aquesta adreça respon, però no serveix les pantalles d'OpenFamily. Fes servir l'adreça que obres al navegador.",
+    "underscore": "L'app no pot obrir un nom de servidor amb un guió baix (_). Fes servir l'adreça IP del servidor o un nom sense guió baix."
   },
   "settings": {
     "title": "Servidor",
     "connectedTo": "Connectat a {{url}}",
     "change": "Canvia de servidor",
-    "disconnect": "Desconnecta"
+    "disconnect": "Desconnecta",
+    "changeFailed": "L'app no s'ha pogut reiniciar. Tanca-la i torna-la a obrir per triar un altre servidor."
   }
 }

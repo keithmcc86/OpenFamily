@@ -9,12 +9,14 @@
   "errors": {
     "invalid": "Digite uma URL válida começando com http:// ou https://",
     "unreachable": "Não foi possível conectar ao servidor. Verifique o endereço e se o servidor está rodando.",
-    "notScreens": "Este endereço responde, mas não serve as telas do OpenFamily. Use o endereço que você abre no navegador."
+    "notScreens": "Este endereço responde, mas não serve as telas do OpenFamily. Use o endereço que você abre no navegador.",
+    "underscore": "A app não consegue abrir um nome de servidor com sublinhado (_). Use o endereço IP do servidor ou um nome sem sublinhado."
   },
   "settings": {
     "title": "Servidor",
     "connectedTo": "Conectado a {{url}}",
     "change": "Alterar servidor",
-    "disconnect": "Desconectar"
+    "disconnect": "Desconectar",
+    "changeFailed": "A app não conseguiu reiniciar. Feche-a e abra-a de novo para escolher outro servidor."
   }
 }

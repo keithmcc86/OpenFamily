@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseSavedServerUrl } from './serverConfig';
+import { chooseSavedServerUrl, serverUrlProblem } from './serverConfig';
 
 describe('chooseSavedServerUrl', () => {
     it('uses the app store when it has an address', () => {
@@ -14,5 +14,32 @@ describe('chooseSavedServerUrl', () => {
     });
     it('drops trailing slashes', () => {
         expect(chooseSavedServerUrl({ readable: true, value: 'http://a.example/' }, null)).toBe('http://a.example');
+    });
+});
+
+describe('serverUrlProblem', () => {
+    it('accepts an http or https address with a host', () => {
+        expect(serverUrlProblem('http://192.168.1.20:5000')).toBeNull();
+        expect(serverUrlProblem('https://family.example.org')).toBeNull();
+        expect(serverUrlProblem('http://my-server.local:5000/')).toBeNull();
+        expect(serverUrlProblem('http://[fd00::1]:5000')).toBeNull();
+    });
+    it('names an underscore in the host, which the app cannot open', () => {
+        expect(serverUrlProblem('http://family_server:5000')).toBe('underscore');
+    });
+    it('refuses anything else', () => {
+        expect(serverUrlProblem('family.example.org')).toBe('invalid');
+        expect(serverUrlProblem('ftp://family.example.org')).toBe('invalid');
+        expect(serverUrlProblem('http://')).toBe('invalid');
+        expect(serverUrlProblem('http://my server')).toBe('invalid');
+        expect(serverUrlProblem('')).toBe('invalid');
+    });
+});
+
+describe('chooseSavedServerUrl and an unusable saved address', () => {
+    it('treats a saved address the app cannot open as none, so setup asks again', () => {
+        expect(chooseSavedServerUrl({ readable: true, value: 'not an address' }, null)).toBe('');
+        expect(chooseSavedServerUrl({ readable: true, value: 'http://family_server:5000' }, null)).toBe('');
+        expect(chooseSavedServerUrl({ readable: false, value: null }, 'garbage')).toBe('');
     });
 });

@@ -708,6 +708,7 @@ const Settings: React.FC = () => {
     const avatarInputRef = useRef<HTMLInputElement>(null);
     const [avatarLoading, setAvatarLoading] = useState(false);
     const [avatarError, setAvatarError] = useState('');
+    const [serverChangeError, setServerChangeError] = useState('');
 
     const { user, updateCurrency, updateProfile } = useAuth();
     const { isSupported, permission, isSubscribed, isLoading: notifLoading, subscribe, unsubscribe } = useNotifications();
@@ -889,11 +890,19 @@ const Settings: React.FC = () => {
                                     variant="secondary"
                                     size="sm"
                                     className="mt-4"
-                                    onClick={() => { void clearServerUrl().then(() => forgetServer()); }}
+                                    onClick={() => {
+                                        setServerChangeError('');
+                                        void clearServerUrl()
+                                            .then(() => forgetServer())
+                                            .catch(() => setServerChangeError(t('server:settings.changeFailed')));
+                                    }}
                                 >
                                     <Server className="mr-2 h-4 w-4" />
                                     {t('server:settings.change')}
                                 </Button>
+                                {serverChangeError && (
+                                    <p role="alert" className="mt-2 text-micro text-destructive">{serverChangeError}</p>
+                                )}
                             </div>
                         </div>
                     </CardContent>

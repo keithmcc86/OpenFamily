@@ -19,6 +19,14 @@ export const entryScriptFrom = (html: string): string | null => {
 };
 
 /**
+ * The version of a page fetched from the server, only if it is an OpenFamily
+ * page: something else answering in its place (a Wi-Fi sign-in page, a router)
+ * is never taken for a new version, even with a module script of its own.
+ */
+export const openFamilyVersionOf = (html: string): string | null =>
+    /<title[^>]*>[^<]*OpenFamily/i.test(html) ? entryScriptFrom(html) : null;
+
+/**
  * Reload only for a known, different version, only after a quiet minute, and
  * never while someone is typing in a field (a reload would lose their text).
  */
@@ -55,7 +63,7 @@ export const servesScreens = async (
     try {
         const response = await fetchImpl(`${url.replace(/\/+$/, '')}/`, { cache: 'no-store' });
         const html = await response.text();
-        return response.ok && entryScriptFrom(html) !== null ? 'yes' : 'no';
+        return response.ok && openFamilyVersionOf(html) !== null ? 'yes' : 'no';
     } catch {
         return 'unknown';
     }

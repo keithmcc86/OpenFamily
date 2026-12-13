@@ -17,7 +17,24 @@ export async function reloadShell(): Promise<void> {
     else window.location.reload();
 }
 
+declare global {
+    interface Window {
+        /** The app's own handle, present in every page it shows (ShellInterface.java). */
+        OpenFamilyShell?: { forget(): void };
+    }
+}
+
+/** Forget through the plugin; if that fails, through the app's own handle; else fail. */
+export async function forgetVia(plugin: { forget(): Promise<void> }, shell: { forget(): void } | undefined): Promise<void> {
+    try {
+        await plugin.forget();
+    } catch (error) {
+        if (!shell) throw error;
+        shell.forget();
+    }
+}
+
 /** Forget the saved server and start over on the setup screen (in the app only). */
 export async function forgetServer(): Promise<void> {
-    if (isNative()) await ServerShell.forget();
+    if (isNative()) await forgetVia(ServerShell, window.OpenFamilyShell);
 }

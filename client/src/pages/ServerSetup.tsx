@@ -5,7 +5,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 import { Server } from 'lucide-react';
-import { pingServer, setServerUrl } from '../lib/serverConfig';
+import { pingServer, setServerUrl, serverUrlProblem } from '../lib/serverConfig';
 import { reloadShell } from '../lib/serverShell';
 import { servesScreens } from '../lib/appVersion';
 
@@ -24,8 +24,9 @@ const ServerSetup: React.FC<{ onConfigured: () => void }> = ({ onConfigured }) =
         e.preventDefault();
         setError('');
         const clean = url.trim();
-        if (!/^https?:\/\//i.test(clean)) {
-            setError(t('errors.invalid'));
+        const problem = serverUrlProblem(clean);
+        if (problem) {
+            setError(t(problem === 'underscore' ? 'errors.underscore' : 'errors.invalid'));
             return;
         }
         setLoading(true);

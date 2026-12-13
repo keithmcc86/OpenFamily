@@ -21,6 +21,7 @@ const swAction = serviceWorkerAction({
     pwaBuild: __OPENFAMILY_PWA__,
     native: isNative(),
     supported: 'serviceWorker' in navigator,
+    dev: import.meta.env.DEV,
 });
 if (swAction === 'register') {
     window.addEventListener('load', () => { void navigator.serviceWorker.register('/sw.js', { scope: '/' }); });

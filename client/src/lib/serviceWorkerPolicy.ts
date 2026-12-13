@@ -6,8 +6,9 @@
  */
 export type ServiceWorkerAction = 'register' | 'unregister' | 'none';
 
-export const serviceWorkerAction = (opts: { pwaBuild: boolean; native: boolean; supported: boolean }): ServiceWorkerAction => {
-    if (!opts.supported) return 'none';
+export const serviceWorkerAction = (opts: { pwaBuild: boolean; native: boolean; supported: boolean; dev: boolean }): ServiceWorkerAction => {
+    // The development server has no /sw.js: registering would only log an error.
+    if (!opts.supported || opts.dev) return 'none';
     if (opts.native) return 'unregister';
     return opts.pwaBuild ? 'register' : 'none';
 };

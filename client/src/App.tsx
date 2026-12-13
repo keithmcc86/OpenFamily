@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './contexts/AuthContext';
 import { isNative, isServerConfigured } from './lib/serverConfig';
 import { useReloadOnNewVersion } from './hooks/useReloadOnNewVersion';
+import { START_SCREEN_KEY, restoredStartPath, screenToRemember } from './lib/startScreen';
 import Layout from './components/layout/Layout';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
@@ -42,6 +43,24 @@ function App() {
     const [serverReady, setServerReady] = useState(isServerConfigured());
     // Pick up a new version of the server's screens by itself, when nobody is touching them.
     useReloadOnNewVersion();
+
+    // In the app, a start on the start page goes back to the kiosk if that is
+    // what the device last showed; after that, remember each screen shown.
+    const startChecked = useRef(false);
+    useEffect(() => {
+        if (!isNative() || !isAuthenticated) return;
+        if (!startChecked.current) {
+            startChecked.current = true;
+            let remembered: string | null = null;
+            try { remembered = localStorage.getItem(START_SCREEN_KEY); } catch { /* storage unavailable */ }
+            const target = restoredStartPath({ native: true, path: location.pathname, remembered });
+            if (target) {
+                navigate(target, { replace: true });
+                return;
+            }
+        }
+        try { localStorage.setItem(START_SCREEN_KEY, screenToRemember(location.pathname)); } catch { /* storage unavailable */ }
+    }, [isAuthenticated, location.pathname, navigate]);
 
     // Native app, first launch: ask which self-hosted server to connect to.
     if (isNative() && !serverReady) {

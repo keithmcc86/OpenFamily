@@ -35,7 +35,30 @@ let cachedServerUrl = '';
 export const chooseSavedServerUrl = (
     store: { readable: boolean; value: string | null },
     backup: string | null,
-): string => stripTrailingSlash((store.readable ? store.value : backup) || '');
+): string => {
+    const chosen = stripTrailingSlash((store.readable ? store.value : backup) || '');
+    // One the app could not open (edited by hand, say) counts as none: setup asks again.
+    return chosen && serverUrlProblem(chosen) === null ? chosen : '';
+};
+
+/**
+ * What stops the app from opening `url`, or null: it must be an http(s)
+ * address with a plain host name or IP address. An underscore in the host is
+ * named on its own: browsers accept one, but the app's start-up check (Java's
+ * URI, see RuntimeConfig.java) does not, and would quietly keep the bundled screens.
+ */
+export const serverUrlProblem = (url: string): 'invalid' | 'underscore' | null => {
+    const trimmed = url.trim();
+    if (!/^https?:\/\//i.test(trimmed) || /\s/.test(trimmed)) return 'invalid';
+    let host: string;
+    try {
+        host = new URL(trimmed).hostname;
+    } catch {
+        return 'invalid';
+    }
+    if (host.includes('_')) return 'underscore';
+    return /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)$/i.test(host) ? null : 'invalid';
+};
 
 /** Load the saved server URL once, before the app renders. No-op on the web. */
 export async function initServerConfig(): Promise<void> {

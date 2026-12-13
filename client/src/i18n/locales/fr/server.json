@@ -9,12 +9,14 @@
   "errors": {
     "invalid": "Entrez une URL valide commençant par http:// ou https://",
     "unreachable": "Impossible de joindre ce serveur. Vérifiez l'adresse et que le serveur est démarré.",
-    "notScreens": "Cette adresse répond, mais ne sert pas les écrans d'OpenFamily. Utilisez l'adresse que vous ouvrez dans un navigateur."
+    "notScreens": "Cette adresse répond, mais ne sert pas les écrans d'OpenFamily. Utilisez l'adresse que vous ouvrez dans un navigateur.",
+    "underscore": "L’app ne peut pas ouvrir un nom de serveur contenant un tiret bas (_). Utilisez l’adresse IP du serveur, ou un nom sans tiret bas."
   },
   "settings": {
     "title": "Serveur",
     "connectedTo": "Connecté à {{url}}",
     "change": "Changer de serveur",
-    "disconnect": "Déconnecter"
+    "disconnect": "Déconnecter",
+    "changeFailed": "L’app n’a pas pu redémarrer. Fermez-la puis rouvrez-la pour choisir un autre serveur."
   }
 }
