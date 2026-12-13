@@ -82,4 +82,64 @@ describe('eventIconKey', () => {
         expect(eventIconKey('Training day - school closed')).toBe('school');
         expect(eventIconKey('Fitness training')).toBe('training');
     });
+    it('does not mistake everyday phrases for a keyword', () => {
+        expect(eventIconKey('Lunch break')).toBe('meal');
+        expect(eventIconKey('Coffee break')).toBe('meal');
+        expect(eventIconKey('Gala dinner')).toBe('meal');
+        expect(eventIconKey('Netball clinic')).toBe('ballSport');
+        expect(eventIconKey('Tennis clinic')).toBe('ballSport');
+        expect(eventIconKey('Asthma clinic')).toBe('doctor');
+        expect(eventIconKey('Post office')).toBe('shopping');
+        expect(eventIconKey('Garage sale')).toBe('shopping');
+        expect(eventIconKey('Car boot sale')).toBe('shopping');
+        expect(eventIconKey('Meeting friends')).toBeNull();
+        expect(eventIconKey('Band 5 interview')).toBeNull();
+        expect(eventIconKey('Swimming band 3')).toBe('swimming');
+        expect(eventIconKey('Band practice')).toBe('music');
+    });
+
+    it('keeps plural endings to real plurals', () => {
+        expect(eventIconKey('Check the GPS')).toBeNull();
+        expect(eventIconKey('Terms and conditions')).toBeNull();
+        expect(eventIconKey('GP appointment')).toBe('doctor');
+        expect(eventIconKey("GP's surgery")).toBe('doctor');
+        expect(eventIconKey('Nurseries open day')).toBe('school');
+        expect(eventIconKey('Two parties')).toBe('party');
+        expect(eventIconKey('Academies trust')).toBe('school');
+    });
+
+    it('joins two-word keywords across en and em dashes, and knows a work-out and a long-term plan', () => {
+        expect(eventIconKey('Half–term')).toBe('holiday');
+        expect(eventIconKey('Half—term')).toBe('holiday');
+        expect(eventIconKey('Work-out')).toBe('training');
+        expect(eventIconKey('Long-term plan')).toBeNull();
+        expect(eventIconKey('Short term let')).toBeNull();
+        expect(eventIconKey('End of term')).toBe('school');
+    });
+
+    it.each([
+        ['Dr Patel', 'doctor'],
+        ['Dr. Patel', 'doctor'],
+        ['Dental check', 'dentist'],
+        ['Gymnastics', 'training'],
+        ['Soccer', 'ballSport'],
+        ['Cycle to school', 'cycling'],
+        ['Biking', 'cycling'],
+        ['Hair cut', 'haircut'],
+        ['Eye exam', 'optician'],
+        ['Grocery delivery', 'shopping'],
+        ['Sports day', 'school'],
+        ['Running club', 'training'],
+        ['Afterschool club', 'school'],
+        ['After school club', 'school'],
+        ['Bowling', 'ballSport'],
+    ])('knows the synonym in %s (%s)', (title, key) => {
+        expect(eventIconKey(title)).toBe(key);
+    });
+
+    it('gives a birthday the cake from its kind, whatever the language of its title', () => {
+        expect(eventIconKey('Anniversaire de Sam', 'birthday')).toBe('birthday');
+        expect(eventIconKey('Cumpleaños de Sam', 'birthday')).toBe('birthday');
+        expect(eventIconKey('Anniversaire de Sam')).toBeNull();
+    });
 });

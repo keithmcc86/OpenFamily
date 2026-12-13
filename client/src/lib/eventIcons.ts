@@ -15,55 +15,74 @@ export type EventIconKey =
  * groups come first. Two-word keywords ("training day") are tried across all
  * groups before single words, so a phrase beats a word from an earlier group.
  */
+const BALL_SPORTS = ['football', 'soccer', 'rugby', 'hockey', 'netball', 'tennis', 'cricket', 'basketball', 'bowling'];
+
 export const EVENT_ICON_GROUPS: ReadonlyArray<{ key: EventIconKey; words: readonly string[] }> = [
     { key: 'birthday', words: ['birthday', 'bday'] },
     { key: 'christmas', words: ['christmas', 'xmas', 'santa'] },
-    { key: 'dentist', words: ['dentist', 'orthodontist'] },
-    { key: 'doctor', words: ['doctor', 'gp', 'hospital', 'clinic', 'nurse', 'vaccination', 'jab'] },
-    { key: 'optician', words: ['optician', 'eye test'] },
-    { key: 'haircut', words: ['haircut', 'hairdresser', 'barber'] },
+    { key: 'dentist', words: ['dentist', 'orthodontist', 'dental'] },
+    { key: 'doctor', words: ['doctor', 'dr', 'gp', 'hospital', 'clinic', 'nurse', 'vaccination', 'jab'] },
+    { key: 'optician', words: ['optician', 'eye test', 'eye exam'] },
+    { key: 'haircut', words: ['haircut', 'hair cut', 'hairdresser', 'barber'] },
     { key: 'vet', words: ['vet'] },
     { key: 'music', words: ['concert', 'rehearsal', 'choir', 'band', 'recital', 'music', 'piano', 'guitar', 'dance', 'ballet'] },
     { key: 'theatre', words: ['panto', 'pantomime', 'theatre', 'theater'] },
     { key: 'cinema', words: ['cinema', 'film', 'movie'] },
     { key: 'swimming', words: ['swimming', 'swim', 'gala'] },
     { key: 'karting', words: ['karting', 'kart', 'go-karting'] },
-    { key: 'ballSport', words: ['football', 'rugby', 'hockey', 'netball', 'tennis', 'cricket', 'basketball'] },
-    { key: 'training', words: ['training', 'gym', 'fitness', 'workout', 'parkrun', 'yoga', 'pilates'] },
-    { key: 'cycling', words: ['cycling', 'bike', 'bikeability'] },
+    // "Netball clinic" is coaching, not a doctor: a sport's clinic is a phrase, so it wins.
+    { key: 'ballSport', words: [...BALL_SPORTS, ...BALL_SPORTS.map((sport) => `${sport} clinic`)] },
+    { key: 'training', words: ['training', 'gym', 'gymnastics', 'fitness', 'workout', 'work out', 'running club', 'run club', 'parkrun', 'yoga', 'pilates'] },
+    { key: 'cycling', words: ['cycling', 'cycle', 'bike', 'biking', 'bikeability'] },
     { key: 'scouts', words: ['scout', 'scouts', 'beaver', 'beavers', 'cub', 'cubs', 'brownie', 'brownies', 'guides', 'rainbows'] },
     { key: 'holiday', words: ['holiday', 'half term', 'break'] },
-    { key: 'school', words: ['school', 'academy', 'nursery', 'term', 'inset', 'parent evening', 'report card', 'training day'] },
+    { key: 'school', words: ['school', 'academy', 'nursery', 'term', 'inset', 'parent evening', 'report card', 'training day', 'sports day', 'afterschool'] },
     { key: 'flight', words: ['flight', 'airport'] },
     { key: 'train', words: ['train'] },
-    { key: 'shopping', words: ['shopping', 'shop', 'supermarket', 'groceries'] },
+    { key: 'shopping', words: ['shopping', 'shop', 'supermarket', 'grocery', 'post office', 'garage sale', 'yard sale', 'car boot'] },
     { key: 'council', words: ['council', 'election'] },
     { key: 'bins', words: ['bin', 'bins', 'recycling'] },
     { key: 'power', words: ['power', 'electricity', 'meter'] },
     { key: 'church', words: ['church', 'mass'] },
     { key: 'celebration', words: ['wedding', 'anniversary'] },
     { key: 'car', words: ['mot', 'car service', 'garage'] },
-    { key: 'meal', words: ['dinner', 'lunch', 'brunch', 'restaurant'] },
+    { key: 'meal', words: ['dinner', 'lunch', 'brunch', 'restaurant', 'lunch break', 'coffee break', 'gala dinner'] },
     { key: 'party', words: ['party'] },
     { key: 'work', words: ['work', 'office', 'meeting', 'conference'] },
 ];
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Each word may take a plural or possessive ending (swims, parent's, parents');
-// words of a two-word keyword may be joined by spaces or hyphens (half-term).
-const ENDING = "(?:e?s)?(?:['’]s?)?";
+// Words of a two-word keyword may be joined by spaces, hyphens or dashes (half-term, half–term).
+const JOINER = '[\\s\\-\u2010\u2011\u2013\u2014]+';
+// Short words and "term" take no plural: "GPS" is not a doctor, "Terms and conditions" not school.
+const NO_PLURAL = new Set(['dr', 'gp', 'term']);
+const POSSESSIVE = "(?:['’]s?)?";
+
+// Each word may take a plural or possessive ending (swims, nurseries, parent's, parents').
+const wordPattern = (word: string): string => {
+    if (NO_PLURAL.has(word)) return escapeRegExp(word) + POSSESSIVE;
+    if (/[^aeiou]y$/.test(word)) return `${escapeRegExp(word.slice(0, -1))}(?:y|ies)${POSSESSIVE}`;
+    return `${escapeRegExp(word)}(?:e?s)?${POSSESSIVE}`;
+};
 
 const keywordPattern = (keyword: string): string =>
-    keyword
-        .split(/[\s-]+/)
-        .map((word) => escapeRegExp(word) + ENDING)
-        .join('[\\s-]+');
+    keyword.split(/[\s-]+/).map(wordPattern).join(JOINER);
+
+const BOUNDED = (body: string): string => `(?:^|[^\\p{L}\\p{N}])(?:${body})(?![\\p{L}\\p{N}])`;
 
 const wholeWords = (keywords: readonly string[]): RegExp | null =>
-    keywords.length === 0
-        ? null
-        : new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${keywords.map(keywordPattern).join('|')})(?![\\p{L}\\p{N}])`, 'iu');
+    keywords.length === 0 ? null : new RegExp(BOUNDED(keywords.map(keywordPattern).join('|')), 'iu');
+
+/**
+ * Phrases that look like a keyword but are not one, taken out of the title
+ * before matching: "Meeting friends" is not work, "Long-term plan" not school,
+ * "Band 5" (a grade) not music.
+ */
+const NOT_KEYWORDS = new RegExp(
+    BOUNDED([...['meeting friends', 'meeting up', 'meet up', 'long term', 'short term'].map(keywordPattern), `band${JOINER}?\\d+`].join('|')),
+    'giu',
+);
 
 const isPhrase = (keyword: string): boolean => /[\s-]/.test(keyword);
 
@@ -73,6 +92,13 @@ const WORDS = EVENT_ICON_GROUPS.map(({ key, words }) => ({ key, pattern: wholeWo
 const firstMatch = (passes: typeof PHRASES, title: string): EventIconKey | undefined =>
     passes.find(({ pattern }) => pattern?.test(title))?.key;
 
-/** The icon group for an event title, or null when no keyword matches. */
-export const eventIconKey = (title: string): EventIconKey | null =>
-    firstMatch(PHRASES, title) ?? firstMatch(WORDS, title) ?? null;
+/**
+ * The icon group for an event title, or null when no keyword matches. A row
+ * the server made for a birthday (`kind: 'birthday'`) gets the cake whatever
+ * language its title is written in.
+ */
+export const eventIconKey = (title: string, kind?: string): EventIconKey | null => {
+    if (kind === 'birthday') return 'birthday';
+    const plain = title.replace(NOT_KEYWORDS, ' ');
+    return firstMatch(PHRASES, plain) ?? firstMatch(WORDS, plain) ?? null;
+};

@@ -805,15 +805,16 @@ const Kiosk: React.FC = () => {
                                     )}
                                 >
                                     {/* One line, and the same width on every row, wider where the clock says AM or PM. */}
-                                    <div
-                                        className="kiosk-apt-time whitespace-nowrap font-serif tabular-nums text-muted-foreground"
+                                    {/* Spans, not divs: a button may only hold phrasing content. */}
+                                    <span
+                                        className="kiosk-apt-time block whitespace-nowrap font-serif tabular-nums text-muted-foreground"
                                         style={{ minWidth: wordyClock ? '4.6em' : '3.2em' }}
                                     >
                                         {isAllDayOn(a, todayDate) ? t('kiosk:allDay') : hhmm(a.start_time)}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className={cn('kiosk-apt-title flex items-baseline gap-2', finished ? 'font-normal text-muted-foreground' : 'font-semibold')}><EventIcon title={a.title} className="self-center" /><span className="min-w-0 truncate">{a.title}</span></p>
-                                        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
+                                    </span>
+                                    <span className="block min-w-0">
+                                        <span className={cn('kiosk-apt-title flex items-baseline gap-2', finished ? 'font-normal text-muted-foreground' : 'font-semibold')}><EventIcon title={a.title} kind={a.kind} className="self-center" /><span className="min-w-0 truncate">{a.title}</span></span>
+                                        <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
                                             {a.location && (
                                                 <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{a.location}</span>
                                             )}
@@ -823,8 +824,8 @@ const Kiosk: React.FC = () => {
                                                     {m.name}
                                                 </span>
                                             ))}
-                                        </div>
-                                    </div>
+                                        </span>
+                                    </span>
                                 </button>
                                 );
                             })}
@@ -861,7 +862,7 @@ const Kiosk: React.FC = () => {
                                             {isAllDayOn(a, tomorrowDate) ? t('kiosk:allDay') : hhmm(a.start_time)}
                                         </span>
                                         <span className="flex min-w-0 items-center gap-2">
-                                            <EventIcon title={a.title} />
+                                            <EventIcon title={a.title} kind={a.kind} />
                                             <span className="min-w-0 flex-1 truncate font-medium">{a.title}</span>
                                             {(a.family_members_data || []).map((m) => (
                                                 <MemberAvatar key={m.id} name={m.name} color={m.color} photo={photoOf(m.id)} size={28} scaled />
@@ -934,7 +935,7 @@ const Kiosk: React.FC = () => {
                                             aria-haspopup="dialog"
                                             onClick={() => openDetail(row.event)}
                                             className={cn(
-                                                'flex w-full items-center gap-3 rounded-input py-1 text-left transition-[background-color,opacity] active:bg-surface-2',
+                                                'flex w-full items-center gap-3 rounded-input text-left transition-[background-color,opacity] active:bg-surface-2',
                                                 fadedUnlessTheirs(row.people),
                                             )}
                                         >
@@ -944,7 +945,8 @@ const Kiosk: React.FC = () => {
                                             ))}
                                         </span>
                                         <span className="shrink-0 font-medium">{row.people.map((person) => person.name).join(', ')}</span>
-                                        <EventIcon title={row.title} />
+                                        {/* No empty slot here: nothing below it to line up with. */}
+                                        <EventIcon title={row.title} kind={row.event.kind} keepSlot={false} />
                                         <span className="min-w-0 flex-1 truncate text-muted-foreground">{row.title}</span>
                                         {row.when && <span className="shrink-0 tabular-nums text-muted-foreground">{row.when}</span>}
                                         </button>
@@ -1312,7 +1314,8 @@ const Kiosk: React.FC = () => {
                             className="relative max-h-full w-full max-w-lg overflow-y-auto rounded-card border border-border bg-card p-6 shadow-lg"
                         >
                             <div className="mb-5 flex items-start justify-between gap-3">
-                                <h2 id="kiosk-detail-title" className="flex items-center gap-3 font-serif text-h1"><EventIcon title={d.title} /><span>{d.title}</span></h2>
+                                {/* The icon sits in the first line of the title, however many lines it wraps to; a long unbroken title (a link) wraps rather than pushing the close button out. */}
+                                <h2 id="kiosk-detail-title" className="min-w-0 font-serif text-h1 [overflow-wrap:anywhere]"><EventIcon title={d.title} kind={detail.kind} keepSlot={false} className="mr-3 inline-block align-[-0.125em]" />{d.title}</h2>
                                 <button
                                     type="button"
                                     onClick={() => setDetail(null)}

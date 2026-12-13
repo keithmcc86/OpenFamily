@@ -43,12 +43,16 @@ export const EVENT_ICONS: Record<EventIconKey, LucideIcon> = {
 /**
  * A small icon for an event, sized to the surrounding text (so it grows with
  * the kiosk's text size). With no matching keyword it leaves an empty slot of
- * the same size, so titles stay lined up. Decorative: the title says it all.
+ * the same size, so titles in a list stay lined up, unless `keepSlot` is false.
+ * `kind` is the row's kind from the server: a birthday gets the cake in any
+ * language. Decorative: the title says it all.
  */
-export const EventIcon: React.FC<{ title: string; className?: string }> = ({ title, className }) => {
-    const key = eventIconKey(title);
+export const EventIcon: React.FC<{ title: string; kind?: string; keepSlot?: boolean; className?: string }> = ({
+    title, kind, keepSlot = true, className,
+}) => {
+    const key = eventIconKey(title, kind);
     const classes = cn('h-[1em] w-[1em] shrink-0 text-muted-foreground', className);
-    if (!key) return <span className={cn('inline-block', classes)} aria-hidden="true" />;
+    if (!key) return keepSlot ? <span className={cn('inline-block', classes)} aria-hidden="true" /> : null;
     const Icon = EVENT_ICONS[key];
     return <Icon className={classes} aria-hidden="true" />;
 };
