@@ -71,7 +71,9 @@ const htmlToText = (value: string): string => value
 export const describeKioskEvent = (event: KioskEventSource): KioskEventDetail => {
     const allDay = event.is_all_day === true || event.kind === 'birthday';
     const startDate = event.start_time.slice(0, 10);
-    const end = text(event.end_time);
+    // An end before the start (stored as given) is shown as no end.
+    const given = text(event.end_time);
+    const end = given && given >= event.start_time ? given : null;
     const lastDate = end ? end.slice(0, 10) : startDate;
     return {
         title: event.title,

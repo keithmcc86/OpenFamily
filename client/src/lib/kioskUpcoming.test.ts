@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    eventsOnDate, isAllDayOn, isFinished, minutesUntil, nextUp, planningTimes, weekStartOf, ymd,
+    eventsOnDate, isAllDayOn, isFinished, minutesUntil, nextUp, nextWeekPlanningAfterLoad, planningOn, planningTimes, weekStartOf, ymd,
     NEXT_UP_MAX, NEXT_UP_WINDOW_MINUTES, type UpcomingItem,
 } from './kioskUpcoming';
 
@@ -164,5 +164,52 @@ describe('planningTimes', () => {
     });
     it('keeps an overnight entry unfinished before it starts', () => {
         expect(isFinished(planningTimes('2026-03-05', '22:00:00', '06:00:00'), at('2026-03-05T18:00:00'))).toBe(false);
+    });
+});
+
+describe('an event stored with its end before its start', () => {
+    const backwards: UpcomingItem = { start_time: '2026-03-05T11:00:00', end_time: '2026-03-04T10:00:00' };
+
+    it('still shows on the day it starts', () => {
+        expect(eventsOnDate([backwards], '2026-03-05')).toEqual([backwards]);
+        expect(eventsOnDate([backwards], '2026-03-04')).toEqual([]);
+    });
+    it('is treated as having no end: over an hour after it starts', () => {
+        expect(isFinished(backwards, at('2026-03-05T11:30:00'))).toBe(false);
+        expect(isFinished(backwards, at('2026-03-05T12:01:00'))).toBe(true);
+    });
+});
+
+describe('planningOn', () => {
+    const entries = [
+        { id: 'b', day_of_week: 4, start_time: '16:00:00' },
+        { id: 'a', day_of_week: 4, start_time: '09:00:00' },
+        { id: 'c', day_of_week: 5, start_time: '09:00:00' },
+        { id: 'd', day_of_week: 4, start_time: '10:00:00', excluded_dates: ['2026-03-05'] },
+    ];
+    it('lists the entries of the weekday of the date given (not of the clock), by time', () => {
+        // 2026-03-05 is a Thursday (ISO day 4), 2026-03-06 a Friday.
+        expect(planningOn(entries, '2026-03-05').map((e) => e.id)).toEqual(['a', 'b']);
+        expect(planningOn(entries, '2026-03-06').map((e) => e.id)).toEqual(['c']);
+    });
+    it('keeps an entry skipped on another date', () => {
+        expect(planningOn(entries, '2026-03-12').map((e) => e.id)).toEqual(['a', 'd', 'b']);
+    });
+});
+
+describe('nextWeekPlanningAfterLoad', () => {
+    const good = { weekStart: '2026-03-09', entries: [{ id: 'x' }] };
+
+    it('takes a fresh answer', () => {
+        expect(nextWeekPlanningAfterLoad(null, '2026-03-09', [{ id: 'y' }])).toEqual({ weekStart: '2026-03-09', entries: [{ id: 'y' }] });
+    });
+    it('keeps the last good list for the same week when a request fails', () => {
+        expect(nextWeekPlanningAfterLoad(good, '2026-03-09', null)).toBe(good);
+    });
+    it('does not keep a list for another week', () => {
+        expect(nextWeekPlanningAfterLoad(good, '2026-03-16', null)).toBeNull();
+    });
+    it('needs nothing when tomorrow is in this week', () => {
+        expect(nextWeekPlanningAfterLoad(good, null, null)).toBeNull();
     });
 });

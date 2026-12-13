@@ -26,11 +26,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const ymd = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 const startDate = (item: UpcomingItem) => item.start_time.slice(0, 10);
-const lastDate = (item: UpcomingItem) => (item.end_time ? item.end_time.slice(0, 10) : startDate(item));
+/** The end, unless it is before the start (the server stores those as given): then the event has none. */
+const usableEnd = (item: UpcomingItem): string | null =>
+    item.end_time && item.end_time >= item.start_time ? item.end_time : null;
+const lastDate = (item: UpcomingItem) => usableEnd(item)?.slice(0, 10) ?? startDate(item);
 
 /** An end of exactly midnight belongs to the day before: a 19:00–00:00 evening is not on the next day. */
 const endsAtStartOf = (item: UpcomingItem, date: string) =>
-    startDate(item) < date && /^\d{4}-\d{2}-\d{2}T00:00(:00)?$/.test(item.end_time ?? '') && lastDate(item) === date;
+    startDate(item) < date && /^\d{4}-\d{2}-\d{2}T00:00(:00)?$/.test(usableEnd(item) ?? '') && lastDate(item) === date;
 
 /** The events whose days include `date`, in the order given. */
 export const eventsOnDate = <T extends UpcomingItem>(items: readonly T[], date: string): T[] =>
@@ -43,8 +46,9 @@ export const isAllDayOn = (item: UpcomingItem, date: string): boolean =>
 /** Over: the end has passed, or, with no end, an hour after the start. All-day events never are on their day. */
 export const isFinished = (item: UpcomingItem, now: Date): boolean => {
     if (isAllDayOn(item, ymd(now))) return false;
-    const end = item.end_time
-        ? new Date(item.end_time).getTime()
+    const known = usableEnd(item);
+    const end = known
+        ? new Date(known).getTime()
         : new Date(item.start_time).getTime() + 60 * MINUTE;
     return end < now.getTime();
 };
@@ -113,3 +117,33 @@ export const planningAsEvent = <P>(entry: PlanningSource, date: string, people: 
     notes: entry.notes ?? null,
     family_members_data: people,
 });
+
+/** ISO weekday of a "YYYY-MM-DD" date: Monday 1 … Sunday 7. */
+const isoDayOf = (date: string): number => ((new Date(`${date}T12:00:00`).getDay() + 6) % 7) + 1;
+
+/** The weekly planning entries on `date` (its weekday, not skipped that day), by start time. */
+export const planningOn = <E extends { day_of_week: number; start_time: string; excluded_dates?: string[] }>(
+    entries: readonly E[],
+    date: string,
+): E[] => {
+    const day = isoDayOf(date);
+    return entries
+        .filter((entry) => entry.day_of_week === day && !(entry.excluded_dates || []).includes(date))
+        .sort((a, b) => a.start_time.localeCompare(b.start_time));
+};
+
+/**
+ * Next week's planning after a load, for tomorrow when it starts a new week:
+ * a fresh answer replaces it; a failed request keeps the last good list for
+ * that same week rather than blanking tomorrow; nothing is kept for another
+ * week, or when tomorrow is in this week (`weekStart` null).
+ */
+export const nextWeekPlanningAfterLoad = <E>(
+    previous: { weekStart: string; entries: E[] } | null,
+    weekStart: string | null,
+    fresh: E[] | null,
+): { weekStart: string; entries: E[] } | null => {
+    if (weekStart === null) return null;
+    if (fresh !== null) return { weekStart, entries: fresh };
+    return previous?.weekStart === weekStart ? previous : null;
+};

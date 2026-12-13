@@ -14,7 +14,7 @@ import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
 import { currentVersionOf, describeKioskEvent, kioskWhen } from '../lib/kioskEventDetail';
 import { isTheirs, orderTasksForKiosk, selectionStillValid } from '../lib/kioskPeople';
-import { eventsOnDate, isAllDayOn, isFinished, nextUp, planningAsEvent, weekStartOf, ymd } from '../lib/kioskUpcoming';
+import { eventsOnDate, isAllDayOn, isFinished, nextUp, nextWeekPlanningAfterLoad, planningAsEvent, planningOn, weekStartOf, ymd } from '../lib/kioskUpcoming';
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { EventIcon } from '../components/app/EventIcon';
 import { NextUpBanner } from '../components/app/NextUpBanner';
@@ -35,7 +35,6 @@ interface ShoppingItem { id: string; name: string; quantity?: number; unit?: str
 
 const MEAL_ORDER = ['Petit-déjeuner', 'Déjeuner', 'Dîner', 'Snack'];
 
-const isoDay = (d: Date) => ((d.getDay() + 6) % 7) + 1; // Mon=1 … Sun=7
 const hhmm = (iso: string) => formatTime(iso);
 
 // ── Per-device kiosk settings (localStorage — the right scope for a wall display) ──
@@ -228,7 +227,8 @@ const Kiosk: React.FC = () => {
     const [meals, setMeals] = useState<MealPlan[]>([]);
     const [planning, setPlanning] = useState<PlanningEntry[]>([]);
     // Tomorrow's planning when tomorrow falls in the next week (planning comes one week at a time).
-    const [planningNextWeek, setPlanningNextWeek] = useState<PlanningEntry[] | null>(null);
+    // Kept with the week it is for, so a failed reload keeps the last good list for that week.
+    const [planningNextWeek, setPlanningNextWeek] = useState<{ weekStart: string; entries: PlanningEntry[] } | null>(null);
     const [shopping, setShopping] = useState<ShoppingItem[]>([]);
     const [notes, setNotes] = useState<FamilyNote[]>([]);
     const [family, setFamily] = useState<FamilyEntry[]>([]);
@@ -316,7 +316,11 @@ const Kiosk: React.FC = () => {
             if (taskRes.success) setTasks(taskRes.data);
             if (mealRes.success) setMeals(mealRes.data);
             if (planRes.success) setPlanning(planRes.data);
-            setPlanningNextWeek(tomorrowInNextWeek && nextPlanRes?.success ? nextPlanRes.data : null);
+            setPlanningNextWeek((previous) => nextWeekPlanningAfterLoad(
+                previous,
+                tomorrowInNextWeek ? ymd(tomorrowWeekStart) : null,
+                nextPlanRes?.success ? nextPlanRes.data : null,
+            ));
             if (shopRes.success) setShopping(shopRes.data);
             if (notesRes.success) setNotes(notesRes.data);
             if (familyRes?.success) setFamily(familyRes.data);
@@ -527,18 +531,19 @@ const Kiosk: React.FC = () => {
     // The request covers today and tomorrow; each panel keeps its own day.
     const todayDate = ymd(now);
     const tomorrowDate = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+    // At midnight, load the new tomorrow (and this week's planning) at once,
+    // instead of showing an empty Tomorrow until the next minute's reload.
+    const loadedForDate = useRef(todayDate);
+    useEffect(() => {
+        if (loadedForDate.current === todayDate) return;
+        loadedForDate.current = todayDate;
+        void loadAll();
+    }, [todayDate]);
     const todayAppts = useMemo(() => eventsOnDate(appointments, todayDate), [appointments, todayDate]);
     const tomorrowAppts = useMemo(() => eventsOnDate(appointments, tomorrowDate), [appointments, tomorrowDate]);
 
-    const todayPlanning = useMemo(() => {
-        const today = new Date();
-        const day = isoDay(today);
-        const date = ymd(today);
-        return planning
-            // An occurrence skipped for today is not shown.
-            .filter((p) => p.day_of_week === day && !(p.excluded_dates || []).includes(date))
-            .sort((a, b) => a.start_time.localeCompare(b.start_time));
-    }, [planning]);
+    // The kiosk's own day (it turns at midnight with the clock), not whenever the list last changed.
+    const todayPlanning = useMemo(() => planningOn(planning, todayDate), [planning, todayDate]);
     const peopleOf = (p: PlanningEntry): Member[] => (p.participants && p.participants.length > 0
         ? p.participants
         : [{ id: p.family_member_id || p.id, name: p.family_member_name, color: p.family_member_color }]);
@@ -549,23 +554,20 @@ const Kiosk: React.FC = () => {
     const planningAsAppointment = (p: PlanningEntry, date: string): Appointment => planningAsEvent(p, date, peopleOf(p));
 
     const todayAppointments = useMemo(() => {
-        const date = ymd(new Date());
         const fromPlanning: Appointment[] = isModuleEnabled('planning')
-            ? todayPlanning.map((p) => planningAsAppointment(p, date))
+            ? todayPlanning.map((p) => planningAsAppointment(p, todayDate))
             : [];
         return [...todayAppts, ...fromPlanning].sort((a, b) => a.start_time.localeCompare(b.start_time));
-    }, [todayAppts, todayPlanning, isModuleEnabled]);
+    }, [todayAppts, todayPlanning, todayDate, isModuleEnabled]);
 
     // Tomorrow's planning comes from next week's request when tomorrow starts a new week.
     const tomorrowAppointments = useMemo(() => {
         const tomorrow = new Date(`${tomorrowDate}T12:00:00`);
         const inNextWeek = ymd(weekStartOf(tomorrow, weekStartsOn())) !== ymd(weekStartOf(new Date(`${todayDate}T12:00:00`), weekStartsOn()));
-        const source = inNextWeek ? (planningNextWeek ?? []) : planning;
-        const day = isoDay(tomorrow);
+        const nextWeek = planningNextWeek?.weekStart === ymd(weekStartOf(tomorrow, weekStartsOn())) ? planningNextWeek.entries : [];
+        const source = inNextWeek ? nextWeek : planning;
         const fromPlanning: Appointment[] = isModuleEnabled('planning')
-            ? source
-                .filter((p) => p.day_of_week === day && !(p.excluded_dates || []).includes(tomorrowDate))
-                .map((p) => planningAsAppointment(p, tomorrowDate))
+            ? planningOn(source, tomorrowDate).map((p) => planningAsAppointment(p, tomorrowDate))
             : [];
         return [...tomorrowAppts, ...fromPlanning].sort((a, b) => a.start_time.localeCompare(b.start_time));
     }, [tomorrowAppts, planning, planningNextWeek, tomorrowDate, todayDate, isModuleEnabled]);
@@ -577,7 +579,7 @@ const Kiosk: React.FC = () => {
     );
 
     const whereabouts = useMemo(() => {
-        const date = ymd(new Date());
+        const date = todayDate;
         const rows = todayPlanning.map((p) => ({
             key: p.id,
             people: peopleOf(p),
@@ -589,7 +591,7 @@ const Kiosk: React.FC = () => {
         for (const a of todayAppts) {
             const people = a.family_members_data || [];
             if (people.length === 0 || a.kind === 'birthday') continue;
-            const allDay = Boolean(a.is_all_day) || a.start_time.slice(0, 10) < ymd(new Date());
+            const allDay = Boolean(a.is_all_day) || a.start_time.slice(0, 10) < todayDate;
             rows.push({
                 key: a.occurrence_id || a.id,
                 people,
@@ -600,7 +602,7 @@ const Kiosk: React.FC = () => {
             });
         }
         return rows.sort((x, y) => x.sortKey.localeCompare(y.sortKey));
-    }, [todayPlanning, todayAppts, t]);
+    }, [todayPlanning, todayAppts, todayDate, t]);
     const pendingTasks = useMemo(() => orderTasksForKiosk(tasks, selectedMemberId, 8), [tasks, selectedMemberId]);
     const photoOf = (id: string) => family.find((m) => m.id === id)?.avatar_url ?? null;
     const fadedUnlessTheirs = (people: ReadonlyArray<{ id: string }> | undefined) =>

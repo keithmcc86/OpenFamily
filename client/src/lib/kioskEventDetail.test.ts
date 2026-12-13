@@ -163,3 +163,11 @@ describe('currentVersionOf', () => {
         expect(currentVersionOf(open, [[], []])).toBe(open);
     });
 });
+
+describe('an event stored with its end before its start, in the panel', () => {
+    it('shows no end rather than a backwards one', () => {
+        const d = describeKioskEvent({ title: 'x', start_time: '2026-12-09T11:00:00', end_time: '2026-12-08T10:00:00' });
+        expect(d.endTime).toBeNull();
+        expect(d.endDate).toBeNull();
+    });
+});
