@@ -4,7 +4,6 @@
   "exitFullscreen": "Exit fullscreen",
   "schedule": "Today's schedule",
   "meals": "Today's meals",
-  "tasks": "To do today",
   "whereabouts": "Who's where today",
   "commute": "Commute",
   "minutesShort": "min",
@@ -18,7 +17,6 @@
   "empty": {
     "appointments": "Nothing planned today",
     "meals": "No meals planned",
-    "tasks": "All caught up ✨",
     "whereabouts": "Nobody scheduled today",
     "shopping": "Nothing to buy",
     "tomorrow": "Nothing planned tomorrow"

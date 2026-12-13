@@ -4,7 +4,6 @@
   "exitFullscreen": "Sair da tela cheia",
   "schedule": "Agenda de hoje",
   "meals": "Refeições de hoje",
-  "tasks": "Tarefas de hoje",
   "whereabouts": "Quem está onde hoje",
   "commute": "Trajetos",
   "minutesShort": "min",
@@ -18,7 +17,6 @@
   "empty": {
     "appointments": "Nada planejado para hoje",
     "meals": "Nenhuma refeição planejada",
-    "tasks": "Tudo em dia ✨",
     "whereabouts": "Ninguém agendado hoje",
     "shopping": "Nada para comprar",
     "tomorrow": "Nada planejado para amanhã"

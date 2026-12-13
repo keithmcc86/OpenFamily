@@ -13,19 +13,6 @@ export const initialsOf = (name: string): string => {
 export const isTheirs = (people: ReadonlyArray<{ id: string }> | undefined, selectedId: string | null): boolean =>
     selectedId === null || (people ?? []).some((person) => person.id === selectedId);
 
-/** Pending tasks, the selected person's first (each group keeping its order), then capped. */
-export const orderTasksForKiosk = <T extends { is_completed: boolean; assigned_to_members?: ReadonlyArray<{ id: string }> }>(
-    tasks: readonly T[],
-    selectedId: string | null,
-    cap: number,
-): T[] => {
-    const pending = tasks.filter((task) => !task.is_completed);
-    if (selectedId === null) return pending.slice(0, cap);
-    const theirs = pending.filter((task) => isTheirs(task.assigned_to_members, selectedId));
-    const others = pending.filter((task) => !isTheirs(task.assigned_to_members, selectedId));
-    return [...theirs, ...others].slice(0, cap);
-};
-
 /** An avatar's box and initials size: fixed px, or (on the kiosk) grown by its text size setting. */
 export const avatarBox = (size: number, scaled: boolean) => {
     const fontPx = Math.round(size * 0.4);

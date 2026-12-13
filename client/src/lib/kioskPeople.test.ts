@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avatarBox, initialsColor, initialsOf, isTheirs, orderTasksForKiosk, photoToShow, selectionStillValid } from './kioskPeople';
+import { avatarBox, initialsColor, initialsOf, isTheirs, photoToShow, selectionStillValid } from './kioskPeople';
 
 describe('initialsOf', () => {
     it('takes the first letter of a one-word name', () => {
@@ -34,32 +34,6 @@ describe('isTheirs', () => {
         expect(isTheirs([{ id: 'b' }], 'a')).toBe(false);
         expect(isTheirs([], 'a')).toBe(false);
         expect(isTheirs(undefined, 'a')).toBe(false);
-    });
-});
-
-describe('orderTasksForKiosk', () => {
-    const task = (n: number, who: string[] = [], done = false) => ({
-        id: `t${n}`,
-        is_completed: done,
-        assigned_to_members: who.map((id) => ({ id })),
-    });
-    const tasks = Array.from({ length: 10 }, (_, i) => task(i + 1, i >= 8 ? ['a'] : []));
-
-    it('puts the selected person\'s tasks first, then applies the cap', () => {
-        const shown = orderTasksForKiosk(tasks, 'a', 8);
-        expect(shown).toHaveLength(8);
-        expect(shown.slice(0, 2).map((t) => t.id)).toEqual(['t9', 't10']);
-        expect(shown.slice(2).map((t) => t.id)).toEqual(['t1', 't2', 't3', 't4', 't5', 't6']);
-    });
-
-    it('keeps the original order when nobody is selected', () => {
-        expect(orderTasksForKiosk(tasks, null, 8).map((t) => t.id))
-            .toEqual(['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8']);
-    });
-
-    it('never shows a completed task', () => {
-        const shown = orderTasksForKiosk([task(1, ['a'], true), task(2)], 'a', 8);
-        expect(shown.map((t) => t.id)).toEqual(['t2']);
     });
 });
 

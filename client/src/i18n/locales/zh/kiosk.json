@@ -4,7 +4,6 @@
   "exitFullscreen": "退出全屏",
   "schedule": "今日日程",
   "meals": "今日餐食",
-  "tasks": "今日待办",
   "whereabouts": "今日家庭成员去向",
   "commute": "通勤",
   "minutesShort": "分钟",
@@ -18,7 +17,6 @@
   "empty": {
     "appointments": "今天暂无安排",
     "meals": "暂无餐食安排",
-    "tasks": "所有任务都完成了 ✨",
     "whereabouts": "今天没有成员行程",
     "shopping": "没有待购商品",
     "tomorrow": "明天暂无安排"

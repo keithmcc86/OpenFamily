@@ -4,7 +4,6 @@
   "exitFullscreen": "Quitter le plein écran",
   "schedule": "Au programme aujourd'hui",
   "meals": "Repas du jour",
-  "tasks": "À faire aujourd'hui",
   "whereabouts": "Qui est où aujourd'hui",
   "commute": "Trajets",
   "minutesShort": "min",
@@ -18,7 +17,6 @@
   "empty": {
     "appointments": "Rien de prévu aujourd'hui",
     "meals": "Aucun repas prévu",
-    "tasks": "Tout est fait ✨",
     "whereabouts": "Personne de prévu aujourd'hui",
     "shopping": "Rien à acheter",
     "tomorrow": "Rien de prévu demain"

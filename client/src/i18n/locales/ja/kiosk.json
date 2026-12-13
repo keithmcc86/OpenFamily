@@ -4,7 +4,6 @@
   "exitFullscreen": "全画面表示を終了",
   "schedule": "今日の予定",
   "meals": "今日の献立",
-  "tasks": "今日のやること",
   "whereabouts": "今日は誰がどこに",
   "commute": "通勤",
   "minutesShort": "分",
@@ -18,7 +17,6 @@
   "empty": {
     "appointments": "今日の予定はありません",
     "meals": "献立は未定です",
-    "tasks": "全部終わりました ✨",
     "whereabouts": "今日の予定がある人はいません",
     "shopping": "買うものはありません",
     "tomorrow": "明日の予定はありません"

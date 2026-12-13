@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-    Calendar, CalendarDays, UtensilsCrossed, CheckSquare, Users, Maximize2, Minimize2, X, MapPin, Car,
+    Calendar, CalendarDays, UtensilsCrossed, Users, Maximize2, Minimize2, X, MapPin, Car,
     Settings as SettingsIcon, ShoppingCart, Check, Undo2, Search, StickyNote, Clock, RefreshCw,
     Sun, Moon, CloudSun, CloudMoon, Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning,
 } from 'lucide-react';
@@ -13,7 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
 import { currentVersionOf, describeKioskEvent, kioskWhen } from '../lib/kioskEventDetail';
-import { isTheirs, orderTasksForKiosk, selectionStillValid } from '../lib/kioskPeople';
+import { isTheirs, selectionStillValid } from '../lib/kioskPeople';
 import { eventsOnDate, isAllDayOn, isFinished, nextUp, nextWeekPlanningAfterLoad, planningAsEvent, planningOn, usableEnd, weekStartOf, ymd } from '../lib/kioskUpcoming';
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { EventIcon } from '../components/app/EventIcon';
@@ -28,7 +28,6 @@ interface Appointment {
     is_all_day?: boolean; kind?: 'birthday'; family_members_data?: Member[];
     description?: string | null; notes?: string | null; subscription_name?: string | null;
 }
-interface Task { id: string; title: string; is_completed: boolean; priority?: string; due_date?: string; points?: number; assigned_to_members?: Member[] }
 interface MealPlan { id: string; date: string; meal_type: string; custom_meal?: string; recipe?: { name: string } }
 interface PlanningEntry { id: string; family_member_id?: string; family_member_name: string; family_member_color: string; participants?: Member[]; excluded_dates?: string[]; schedule_type: string; title: string; day_of_week: number; start_time: string; end_time: string; location?: string; notes?: string | null }
 interface ShoppingItem { id: string; name: string; quantity?: number; unit?: string; is_checked: boolean }
@@ -223,7 +222,6 @@ const Kiosk: React.FC = () => {
     const { isModuleEnabled } = useAuth();
     const [now, setNow] = useState(new Date());
     const [appointments, setAppointments] = useState<Appointment[]>([]);
-    const [tasks, setTasks] = useState<Task[]>([]);
     const [meals, setMeals] = useState<MealPlan[]>([]);
     const [planning, setPlanning] = useState<PlanningEntry[]>([]);
     // Tomorrow's planning when tomorrow falls in the next week (planning comes one week at a time).
@@ -275,7 +273,6 @@ const Kiosk: React.FC = () => {
     const [searchingCity, setSearchingCity] = useState(false);
 
     // Tap-to-complete confirmations ("✓ done — undo", visible ~5s)
-    const [doneTasks, setDoneTasks] = useState<{ id: string; title: string }[]>([]);
     const [doneShopping, setDoneShopping] = useState<{ id: string; name: string }[]>([]);
     const [dismissedNotes, setDismissedNotes] = useState<{ id: string; content: string }[]>([]);
     const noteTimers = useRef(new Map<string, number>());
@@ -298,9 +295,8 @@ const Kiosk: React.FC = () => {
         const tomorrowWeekStart = weekStartOf(tomorrow, weekStartsOn());
         const tomorrowInNextWeek = ymd(tomorrowWeekStart) !== ymd(weekStart);
         try {
-            const [apptRes, taskRes, mealRes, planRes, shopRes, notesRes, familyRes, nextPlanRes] = await Promise.all([
+            const [apptRes, mealRes, planRes, shopRes, notesRes, familyRes, nextPlanRes] = await Promise.all([
                 api.get<{ success: boolean; data: Appointment[] }>(`/api/appointments?start_date=${start}&end_date=${end}`),
-                api.get<{ success: boolean; data: Task[] }>('/api/tasks'),
                 api.get<{ success: boolean; data: MealPlan[] }>(`/api/meal-plans?start_date=${ymd(today)}&end_date=${ymd(today)}`),
                 api.get<{ success: boolean; data: PlanningEntry[] }>(`/api/planning?week_start=${ymd(weekStart)}`),
                 api.get<{ success: boolean; data: ShoppingItem[] }>('/api/shopping'),
@@ -313,7 +309,6 @@ const Kiosk: React.FC = () => {
                     : Promise.resolve(null),
             ]);
             if (apptRes.success) setAppointments(apptRes.data);
-            if (taskRes.success) setTasks(taskRes.data);
             if (mealRes.success) setMeals(mealRes.data);
             if (planRes.success) setPlanning(planRes.data);
             setPlanningNextWeek((previous) => nextWeekPlanningAfterLoad(
@@ -335,7 +330,6 @@ const Kiosk: React.FC = () => {
         return () => clearInterval(id);
     }, []);
     useWebSocketUpdates('appointments', () => void loadAll());
-    useWebSocketUpdates('tasks', () => void loadAll());
     useWebSocketUpdates('meal-plans', () => void loadAll());
     useWebSocketUpdates('planning', () => void loadAll());
     useWebSocketUpdates('shopping', () => void loadAll());
@@ -469,19 +463,6 @@ const Kiosk: React.FC = () => {
 
     // ── Touch interactions (optimistic, with a ~5s undo affordance) ──
 
-    const completeTask = (task: Task) => {
-        setTasks((prev) => prev.map((x) => (x.id === task.id ? { ...x, is_completed: true } : x)));
-        setDoneTasks((prev) => [...prev.filter((d) => d.id !== task.id), { id: task.id, title: task.title }]);
-        window.setTimeout(() => setDoneTasks((prev) => prev.filter((d) => d.id !== task.id)), 5_000);
-        api.put(`/api/tasks/${task.id}`, { is_completed: true }).catch(() => void loadAll());
-    };
-
-    const undoTask = (id: string) => {
-        setDoneTasks((prev) => prev.filter((d) => d.id !== id));
-        setTasks((prev) => prev.map((x) => (x.id === id ? { ...x, is_completed: false } : x)));
-        api.put(`/api/tasks/${id}`, { is_completed: false }).catch(() => void loadAll());
-    };
-
     const checkShoppingItem = (item: ShoppingItem) => {
         setShopping((prev) => prev.map((x) => (x.id === item.id ? { ...x, is_checked: true } : x)));
         setDoneShopping((prev) => [...prev.filter((d) => d.id !== item.id), { id: item.id, name: item.name }]);
@@ -603,7 +584,6 @@ const Kiosk: React.FC = () => {
         }
         return rows.sort((x, y) => x.sortKey.localeCompare(y.sortKey));
     }, [todayPlanning, todayAppts, todayDate, t]);
-    const pendingTasks = useMemo(() => orderTasksForKiosk(tasks, selectedMemberId, 8), [tasks, selectedMemberId]);
     const photoOf = (id: string) => family.find((m) => m.id === id)?.avatar_url ?? null;
     const fadedUnlessTheirs = (people: ReadonlyArray<{ id: string }> | undefined) =>
         isTheirs(people, selectedMemberId) ? '' : 'opacity-[0.35]';
@@ -962,58 +942,6 @@ const Kiosk: React.FC = () => {
                                         <EventIcon title={row.title} kind={row.event.kind} keepSlot={false} />
                                         <span className="min-w-0 flex-1 truncate text-muted-foreground">{row.title}</span>
                                         {row.when && <span className="shrink-0 tabular-nums text-muted-foreground">{row.when}</span>}
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </section>
-
-                    {/* Tasks — tap to complete (large hit areas, no hover needed) */}
-                    <section className={panelClass}>
-                        <h2 className="mb-3 flex items-center gap-2.5 font-serif text-h2">
-                            <CheckSquare className="h-6 w-6 text-primary" /> {t('kiosk:tasks')}
-                        </h2>
-                        {pendingTasks.length === 0 && doneTasks.length === 0 ? (
-                            <p className="py-4 text-center text-body text-muted-foreground">{t('kiosk:empty.tasks')}</p>
-                        ) : (
-                            <ul className="space-y-1">
-                                {doneTasks.map((d) => (
-                                    <li key={`done-${d.id}`} className="flex items-center gap-3 rounded-input bg-success/10 px-3 py-2.5 text-success">
-                                        <Check className="h-5 w-5 shrink-0" />
-                                        <span className="min-w-0 flex-1 truncate line-through">{d.title}</span>
-                                        <button
-                                            type="button"
-                                            onClick={() => undoTask(d.id)}
-                                            className="flex shrink-0 items-center gap-1.5 rounded-input px-2.5 py-1.5 text-caption font-medium underline-offset-2 active:underline"
-                                        >
-                                            <Undo2 className="h-4 w-4" /> {t('kiosk:undo')}
-                                        </button>
-                                    </li>
-                                ))}
-                                {pendingTasks.map((task) => (
-                                    <li key={task.id}>
-                                        <button
-                                            type="button"
-                                            onClick={() => completeTask(task)}
-                                            className={cn(
-                                                'flex w-full items-center gap-3 rounded-input px-3 py-2.5 text-left transition-[background-color,opacity] active:bg-surface-2',
-                                                fadedUnlessTheirs(task.assigned_to_members),
-                                            )}
-                                        >
-                                            <span className="h-5 w-5 shrink-0 rounded-full border-2 border-muted-foreground/50" />
-                                            <span className="min-w-0 flex-1 truncate">{task.title}</span>
-                                            {(task.points ?? 0) > 0 && (
-                                                <span className="shrink-0 text-caption text-amber-500">⭐ {task.points}</span>
-                                            )}
-                                            {(task.assigned_to_members || []).length > 0 && (
-                                                // Everyone the task is assigned to, not only the first.
-                                                <span className="flex shrink-0 items-center -space-x-2">
-                                                    {(task.assigned_to_members || []).map((m) => (
-                                                        <MemberAvatar key={m.id} name={m.name} color={m.color} photo={photoOf(m.id)} size={28} scaled />
-                                                    ))}
-                                                </span>
-                                            )}
                                         </button>
                                     </li>
                                 ))}
