@@ -57,7 +57,7 @@
   "detail": {
     "close": "Schließen",
     "notes": "Notizen",
-    "source": "Aus {{name}}"
+    "source": "Kalender „{{name}}“"
   },
   "people": {
     "only": "Nur {{name}} zeigen",

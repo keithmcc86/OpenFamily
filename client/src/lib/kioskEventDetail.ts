@@ -8,6 +8,8 @@
 export interface KioskMember { id: string; name: string; color: string }
 
 export interface KioskEventSource {
+    id?: string;
+    occurrence_id?: string;
     title: string;
     start_time: string;
     end_time?: string | null;
@@ -84,4 +86,41 @@ export const describeKioskEvent = (event: KioskEventSource): KioskEventDetail =>
         notes: text(event.notes),
         sourceName: text(event.subscription_name),
     };
+};
+
+/** How the panel writes a day, a time, and "all day" in the family's language. */
+export interface KioskWhenFormat {
+    day: (date: string) => string;
+    time: (timestamp: string) => string;
+    allDay: string;
+}
+
+/**
+ * The panel's "when" line: "Wed 9 Dec · 10:00 – 11:30", "Wed 9 Dec · 22:00 –
+ * Thu 10 Dec · 06:00", "Wed 9 Dec · All day", "Wed 9 Dec – Fri 11 Dec · All day".
+ */
+export const kioskWhen = (d: KioskEventDetail, fmt: KioskWhenFormat): string => {
+    if (d.allDay) {
+        return `${fmt.day(d.startDate)}${d.endDate ? ` – ${fmt.day(d.endDate)}` : ''} · ${fmt.allDay}`;
+    }
+    const start = `${fmt.day(d.startDate)} · ${fmt.time(d.startTime ?? d.startDate)}`;
+    if (!d.endTime) return start;
+    return `${start} – ${d.endDate ? `${fmt.day(d.endDate)} · ` : ''}${fmt.time(d.endTime)}`;
+};
+
+const keyOf = (event: KioskEventSource): string | undefined => event.occurrence_id ?? event.id;
+
+/**
+ * The open panel follows the lists as they reload: the same event (the same
+ * occurrence of a repeating one) as it is now, or what was opened if it has
+ * gone from the lists.
+ */
+export const currentVersionOf = <T extends KioskEventSource>(open: T, lists: ReadonlyArray<ReadonlyArray<T>>): T => {
+    const key = keyOf(open);
+    if (key === undefined) return open;
+    for (const list of lists) {
+        const found = list.find((event) => keyOf(event) === key);
+        if (found) return found;
+    }
+    return open;
 };

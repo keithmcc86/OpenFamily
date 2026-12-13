@@ -57,7 +57,7 @@
   "detail": {
     "close": "Закрыть",
     "notes": "Заметки",
-    "source": "Из {{name}}"
+    "source": "Календарь «{{name}}»"
   },
   "people": {
     "only": "Показать только для: {{name}}",

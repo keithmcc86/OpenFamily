@@ -93,3 +93,23 @@ export const planningTimes = (date: string, start: string, end: string): { start
         : date;
     return { start_time: `${date}T${startTime}`, end_time: `${endDate}T${endTime}` };
 };
+
+/** A weekly planning entry, as the kiosk reads it. */
+export interface PlanningSource {
+    id: string;
+    title: string;
+    start_time: string;
+    end_time: string;
+    location?: string;
+    notes?: string | null;
+}
+
+/** A planning entry on `date` as an event, ending the next day when it runs overnight. */
+export const planningAsEvent = <P>(entry: PlanningSource, date: string, people: P[]) => ({
+    id: `planning-${entry.id}`,
+    title: entry.title,
+    ...planningTimes(date, entry.start_time, entry.end_time),
+    location: entry.location,
+    notes: entry.notes ?? null,
+    family_members_data: people,
+});

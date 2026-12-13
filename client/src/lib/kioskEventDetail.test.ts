@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { describeKioskEvent } from './kioskEventDetail';
+import { currentVersionOf, describeKioskEvent, kioskWhen } from './kioskEventDetail';
+import { planningAsEvent } from './kioskUpcoming';
 
 describe('describeKioskEvent', () => {
     it('reads a synced all-day event as all day, on one date', () => {
@@ -103,5 +104,62 @@ describe('describeKioskEvent', () => {
         const d = describeKioskEvent({ title: 'X', start_time: '2026-12-09T09:00:00' });
         expect(d.endTime).toBeNull();
         expect(d.endDate).toBeNull();
+    });
+});
+
+describe('kioskWhen', () => {
+    // Plain stand-ins for the panel's formatters, so the wording itself is pinned.
+    const fmt = { day: (date: string) => `D${date.slice(8)}`, time: (ts: string) => ts.slice(11, 16), allDay: 'All day' };
+    const when = (source: Parameters<typeof describeKioskEvent>[0]) => kioskWhen(describeKioskEvent(source), fmt);
+
+    it('says the day and "all day" for a one-day all-day event', () => {
+        expect(when({ title: 'x', start_time: '2026-12-09T00:00:00', is_all_day: true })).toBe('D09 · All day');
+    });
+    it('puts both days first and "all day" last for a multi-day all-day event', () => {
+        expect(when({ title: 'x', start_time: '2026-12-09T00:00:00', end_time: '2026-12-11T00:00:00', is_all_day: true })).toBe('D09 – D11 · All day');
+    });
+    it('gives the day and both times for a same-day event', () => {
+        expect(when({ title: 'x', start_time: '2026-12-09T10:00:00', end_time: '2026-12-09T11:30:00' })).toBe('D09 · 10:00 – 11:30');
+    });
+    it('names the second day when a timed event ends on another day', () => {
+        expect(when({ title: 'x', start_time: '2026-12-09T22:00:00', end_time: '2026-12-10T06:00:00' })).toBe('D09 · 22:00 – D10 · 06:00');
+    });
+    it('gives only the start when there is no end', () => {
+        expect(when({ title: 'x', start_time: '2026-12-09T10:00:00' })).toBe('D09 · 10:00');
+    });
+});
+
+describe('a planning entry in the detail panel', () => {
+    const entry = { id: 'p1', title: 'Night shift', start_time: '22:00:00', end_time: '06:00:00', location: 'Ward 3', notes: 'Bring lunch' };
+
+    it('carries its notes', () => {
+        expect(describeKioskEvent(planningAsEvent(entry, '2026-12-09', [])).notes).toBe('Bring lunch');
+    });
+    it('ends the next day when it runs overnight', () => {
+        const d = describeKioskEvent(planningAsEvent(entry, '2026-12-09', []));
+        expect(d.startDate).toBe('2026-12-09');
+        expect(d.endDate).toBe('2026-12-10');
+    });
+    it('keeps its id, place and people', () => {
+        const people = [{ id: 'm1', name: 'Sam', color: '#000' }];
+        expect(planningAsEvent(entry, '2026-12-09', people)).toMatchObject({ id: 'planning-p1', location: 'Ward 3', family_members_data: people });
+    });
+});
+
+describe('currentVersionOf', () => {
+    const open = { id: 'a1', title: 'Swim', start_time: '2026-12-09T10:00:00' };
+
+    it('shows the reloaded version of the open event', () => {
+        const moved = { id: 'a1', title: 'Swim (moved)', start_time: '2026-12-09T11:00:00' };
+        expect(currentVersionOf(open, [[moved], []])).toBe(moved);
+    });
+    it('matches a repeating event by its occurrence, not its series', () => {
+        const opened = { id: 's1', occurrence_id: 's1@2026-12-09', title: 'Piano', start_time: '2026-12-09T16:00:00' };
+        const otherDay = { id: 's1', occurrence_id: 's1@2026-12-10', title: 'Piano', start_time: '2026-12-10T16:00:00' };
+        const sameDay = { ...opened, title: 'Piano (room 2)' };
+        expect(currentVersionOf(opened, [[otherDay], [sameDay]])).toBe(sameDay);
+    });
+    it('keeps what was opened when the event is no longer listed', () => {
+        expect(currentVersionOf(open, [[], []])).toBe(open);
     });
 });

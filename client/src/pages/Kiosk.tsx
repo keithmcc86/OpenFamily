@@ -12,9 +12,9 @@ import { useWebSocketUpdates } from '../hooks/useWebSocketUpdates';
 import { useAuth } from '../contexts/AuthContext';
 import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
-import { describeKioskEvent } from '../lib/kioskEventDetail';
+import { currentVersionOf, describeKioskEvent, kioskWhen } from '../lib/kioskEventDetail';
 import { isTheirs, orderTasksForKiosk } from '../lib/kioskPeople';
-import { eventsOnDate, isAllDayOn, isFinished, nextUp, planningTimes, weekStartOf, ymd } from '../lib/kioskUpcoming';
+import { eventsOnDate, isAllDayOn, isFinished, nextUp, planningAsEvent, weekStartOf, ymd } from '../lib/kioskUpcoming';
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { EventIcon } from '../components/app/EventIcon';
 import { NextUpBanner } from '../components/app/NextUpBanner';
@@ -30,7 +30,7 @@ interface Appointment {
 }
 interface Task { id: string; title: string; is_completed: boolean; priority?: string; due_date?: string; points?: number; assigned_to_members?: Member[] }
 interface MealPlan { id: string; date: string; meal_type: string; custom_meal?: string; recipe?: { name: string } }
-interface PlanningEntry { id: string; family_member_id?: string; family_member_name: string; family_member_color: string; participants?: Member[]; excluded_dates?: string[]; schedule_type: string; title: string; day_of_week: number; start_time: string; end_time: string; location?: string }
+interface PlanningEntry { id: string; family_member_id?: string; family_member_name: string; family_member_color: string; participants?: Member[]; excluded_dates?: string[]; schedule_type: string; title: string; day_of_week: number; start_time: string; end_time: string; location?: string; notes?: string | null }
 interface ShoppingItem { id: string; name: string; quantity?: number; unit?: string; is_checked: boolean }
 
 const MEAL_ORDER = ['Petit-déjeuner', 'Déjeuner', 'Dîner', 'Snack'];
@@ -243,10 +243,23 @@ const Kiosk: React.FC = () => {
     // The event whose detail panel is open; read-only, Google is the source of truth.
     const [detail, setDetail] = useState<Appointment | null>(null);
     const [detailTouchedAt, setDetailTouchedAt] = useState(0);
+    // Focus goes to the panel's close button when it opens and back to the row that opened it when it closes.
+    const detailOpenerRef = useRef<HTMLElement | null>(null);
+    const detailCloseRef = useRef<HTMLButtonElement | null>(null);
     const openDetail = (event: Appointment) => {
+        detailOpenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setDetail(event);
         setDetailTouchedAt(Date.now());
     };
+    const detailOpen = detail !== null;
+    useEffect(() => {
+        if (detailOpen) {
+            detailCloseRef.current?.focus({ preventScroll: true });
+        } else if (detailOpenerRef.current) {
+            if (detailOpenerRef.current.isConnected) detailOpenerRef.current.focus({ preventScroll: true });
+            detailOpenerRef.current = null;
+        }
+    }, [detailOpen]);
     const [weather, setWeather] = useState<WeatherState | null>(null);
     const [station, setStation] = useState<StationObservation | null>(null);
     const [commute, setCommute] = useState<CommuteTime[]>([]);
@@ -528,13 +541,7 @@ const Kiosk: React.FC = () => {
     // One day, two views (#158): the schedule lists appointments and planning
     // entries by time; "who's where" lists what has someone somewhere,
     // planning and appointments alike.
-    const planningAsAppointment = (p: PlanningEntry, date: string): Appointment => ({
-        id: `planning-${p.id}`,
-        title: p.title,
-        ...planningTimes(date, p.start_time, p.end_time),
-        location: p.location,
-        family_members_data: peopleOf(p),
-    });
+    const planningAsAppointment = (p: PlanningEntry, date: string): Appointment => planningAsEvent(p, date, peopleOf(p));
 
     const todayAppointments = useMemo(() => {
         const date = ymd(new Date());
@@ -1297,12 +1304,15 @@ const Kiosk: React.FC = () => {
 
             {/* Event detail (read-only) */}
             {detail && (() => {
-                const d = describeKioskEvent(detail);
-                const day = (date: string) => new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
-                    .format(new Date(`${date}T12:00:00`));
-                const when = d.allDay
-                    ? `${day(d.startDate)} · ${t('kiosk:allDay')}${d.endDate ? ` – ${day(d.endDate)}` : ''}`
-                    : `${day(d.startDate)} · ${formatTime(d.startTime)}${d.endTime ? ` – ${d.endDate ? `${day(d.endDate)} · ` : ''}${formatTime(d.endTime)}` : ''}`;
+                // As the lists are now: a reload while the panel is open shows the change.
+                const shown = currentVersionOf(detail, [todayAppointments, tomorrowAppointments, whereabouts.map((row) => row.event)]);
+                const d = describeKioskEvent(shown);
+                const when = kioskWhen(d, {
+                    day: (date) => new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+                        .format(new Date(`${date}T12:00:00`)),
+                    time: formatTime,
+                    allDay: t('kiosk:allDay'),
+                });
                 return (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                         <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setDetail(null)} />
@@ -1315,8 +1325,9 @@ const Kiosk: React.FC = () => {
                         >
                             <div className="mb-5 flex items-start justify-between gap-3">
                                 {/* The icon sits in the first line of the title, however many lines it wraps to; a long unbroken title (a link) wraps rather than pushing the close button out. */}
-                                <h2 id="kiosk-detail-title" className="min-w-0 font-serif text-h1 [overflow-wrap:anywhere]"><EventIcon title={d.title} kind={detail.kind} keepSlot={false} className="mr-3 inline-block align-[-0.125em]" />{d.title}</h2>
+                                <h2 id="kiosk-detail-title" className="min-w-0 font-serif text-h1 [overflow-wrap:anywhere]"><EventIcon title={d.title} kind={shown.kind} keepSlot={false} className="mr-3 inline-block align-[-0.125em]" />{d.title}</h2>
                                 <button
+                                    ref={detailCloseRef}
                                     type="button"
                                     onClick={() => setDetail(null)}
                                     aria-label={t('kiosk:detail.close')}
