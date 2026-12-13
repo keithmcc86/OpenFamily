@@ -91,7 +91,7 @@ Expected: FAIL — `calendarNameMatch` module not found.
 
 - [ ] **Step 3: Implement `matchFamilyMemberIds` in `server/src/lib/calendarNameMatch.ts`**
 
-Regex-escape each member's (trimmed) name, build a case-insensitive pattern requiring a word-start boundary immediately before it and nothing after (`(^|[^\p{L}])` immediately before the escaped name, `u` and `i` flags), skip blank names, and return the ids whose pattern tests true against `title`.
+Regex-escape each member's (trimmed) name, build a case-insensitive pattern requiring a word-start boundary immediately before it and, after it, only an optional possessive tail ("'s", "s") and then no further letter (`(^|[^\p{L}])` before the escaped name, `(?:['’]?s)?(?![\p{L}])` after it, `u` and `i` flags — as implemented after the word-end fix), skip blank names, and return the ids whose pattern tests true against `title`.
 
 - [ ] **Step 4: Run tests to verify they pass**
 

@@ -144,6 +144,19 @@ describe('the calendars of a Nextcloud account', () => {
         expect(rows).toEqual({ Football: [mia], Piano: [noah], 'Team meeting': [] });
     });
 
+    it('tags the family member named in a new event title, on top of the calendar people', async () => {
+        const before = EVENTS[WORK];
+        EVENTS[WORK] = event('work-2', 'Mia - Dentist', inDays(6));
+        try {
+            await choose({ calendars: [{ href: WORK, enabled: true, member_ids: [noah] }] });
+            await sync();
+            const row = (await imported()).find((a) => a.title === 'Mia - Dentist');
+            expect(row?.family_member_ids.slice().sort()).toEqual([mia, noah].sort());
+        } finally {
+            EVENTS[WORK] = before;
+        }
+    });
+
     it('takes the colour of its calendar when an event has none of its own', async () => {
         await sync();
         expect((await imported()).find((a) => a.title === 'Team meeting')?.color).toBe('#0082c9');

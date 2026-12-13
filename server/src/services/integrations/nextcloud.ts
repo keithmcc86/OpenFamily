@@ -1,6 +1,7 @@
 import { query } from '../../db';
 import { decryptCredentials } from '../../utils/crypto';
 import { safeFetch } from '../../lib/safeFetch';
+import { matchFamilyMemberIds, NamedFamilyMember } from '../../lib/calendarNameMatch';
 
 // Outbound Nextcloud/CalDAV calls go through safeFetch: redirects are re-validated
 // on every hop (no SSRF bypass via a 302 to an internal/metadata address) and each
@@ -227,7 +228,8 @@ export async function syncNextcloud(
     // the events of a calendar go to the people it was given to. A calendar
     // nobody chose anything for is read, as before.
     const settings = nextcloudCalendarSettings(config);
-    const familyMembers = new Set((await query('SELECT id FROM family_members WHERE user_id = $1', [userId])).rows.map((row: { id: string }) => row.id));
+    const members = (await query('SELECT id, name FROM family_members WHERE user_id = $1', [userId])).rows as NamedFamilyMember[];
+    const familyMembers = new Set(members.map((member) => member.id));
 
     const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const now = new Date();
@@ -294,7 +296,9 @@ export async function syncNextcloud(
                             `INSERT INTO appointments (user_id, title, description, start_time, end_time, location, color, caldav_uid, family_member_ids)
                              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)`,
                             [userId, ev.title, ev.description, ev.startTime, ev.endTime, ev.location,
-                                ev.color || calendar.color || '#3B82F6', ev.uid, JSON.stringify(memberIds)]
+                                ev.color || calendar.color || '#3B82F6', ev.uid,
+                                // As for a subscribed calendar: whoever the title names ("Mia - Dentist") too.
+                                JSON.stringify([...new Set([...memberIds, ...matchFamilyMemberIds(ev.title, members)])])]
                         );
                         imported++;
                     } catch {

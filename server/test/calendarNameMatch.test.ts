@@ -113,11 +113,15 @@ describe('auto-tagging a newly synced appointment', () => {
         // Same UID, changed time: storeEvents finds the existing row by (user_id,
         // subscription_id, external_uid) and takes its UPDATE branch, not INSERT —
         // even though the title still contains "Dan".
-        const changed = `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:u4\r\nSUMMARY:Dan - Dentist\r\n` +
+        const changed = `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:u4\r\nSUMMARY:Dan and Leo - Dentist\r\n` +
             `DTSTART:20270101T110000Z\r\nDTEND:20270101T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
         await importIcs(changed);
-        const row = await query("SELECT family_member_ids FROM appointments WHERE title = 'Dan - Dentist'");
-        expect(row.rows[0].family_member_ids).toEqual([]);
+        // Still one row (updated, not duplicated), renamed, and still untagged:
+        // a name newly in the title does not override the hand correction either.
+        const rows = await query("SELECT title, family_member_ids FROM appointments WHERE external_uid = 'u4'");
+        expect(rows.rows).toHaveLength(1);
+        expect(rows.rows[0].title).toBe('Dan and Leo - Dentist');
+        expect(rows.rows[0].family_member_ids).toEqual([]);
     });
 });
 
@@ -141,6 +145,7 @@ describe('core/0019-calendar-name-match-backfill', () => {
         const alreadyTagged = await appointment('Fitness training', [tom]); // no name in title, manually set
         const noMatch = await appointment('Jordanhill Swifts', []);
         const multi = await appointment('Dan, Tom @ Dentist', [tom]); // Tom already set, Dan should be added
+        const lowerCase = await appointment('dan - swimming', []); // ~* matches whatever the case
 
         const migration = coreMigrations.find((m) => m.id === 'core/0019-calendar-name-match-backfill');
         expect(migration).toBeDefined();
@@ -153,5 +158,6 @@ describe('core/0019-calendar-name-match-backfill', () => {
         expect(await idsOf(alreadyTagged)).toEqual([tom]);
         expect(await idsOf(noMatch)).toEqual([]);
         expect((await idsOf(multi)).sort()).toEqual([dan, tom].sort());
+        expect(await idsOf(lowerCase)).toEqual([dan]);
     });
 });
