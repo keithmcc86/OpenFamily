@@ -61,17 +61,25 @@
   document.getElementById('retry').textContent = s.retry;
   document.getElementById('change').textContent = s.change;
 
-  var shell = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ServerShell;
-  var reload = function () { if (shell) shell.reload(); else window.location.replace('/'); };
-  document.getElementById('retry').addEventListener('click', reload);
-  if (shell) document.getElementById('change').addEventListener('click', function () { shell.forget(); });
-  else document.getElementById('change').style.display = 'none';
+  // The app's own handle (ShellInterface). Capacitor shows this page at
+  // http://localhost/, where its bridge is not injected and '/' is the
+  // tablet itself, so everything goes through the handle and the saved address.
+  var shell = window.OpenFamilyShell;
+  if (!shell) {
+    // Opened outside the app: nothing to retry or change from here.
+    document.querySelector('.buttons').style.display = 'none';
+    return;
+  }
+  document.getElementById('retry').addEventListener('click', function () { shell.retry(); });
+  document.getElementById('change').addEventListener('click', function () { shell.forget(); });
 
-  // This page has the server's address as its own; once the server answers
-  // again, start over on its screens. Checking first avoids a restart (and a
-  // flash) every half-minute while it is still down.
+  // Once the server answers again, start over on its screens. Checking first
+  // avoids a restart (and a flash) every half-minute while it is still down.
+  // no-cors: any answer will do, and the server need not allow this page.
+  var server = shell.serverUrl();
+  if (!server) return;
   setInterval(function () {
-    fetch('/', { cache: 'no-store' }).then(function (response) { if (response.ok) reload(); }, function () {});
+    fetch(server + '/', { mode: 'no-cors', cache: 'no-store' }).then(function () { shell.retry(); }, function () {});
   }, RETRY_MS);
 })();
 </script>

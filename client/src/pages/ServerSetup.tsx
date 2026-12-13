@@ -7,6 +7,7 @@ import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 import { Server } from 'lucide-react';
 import { pingServer, setServerUrl } from '../lib/serverConfig';
 import { reloadShell } from '../lib/serverShell';
+import { servesScreens } from '../lib/appVersion';
 
 /**
  * First-run screen for the native app: the user enters the address of their own
@@ -32,6 +33,12 @@ const ServerSetup: React.FC<{ onConfigured: () => void }> = ({ onConfigured }) =
             const reachable = await pingServer(clean);
             if (!reachable) {
                 setError(t('errors.unreachable'));
+                return;
+            }
+            // The app shows this address's own screens, so it must serve them,
+            // not only the data (an API-only port answers the check above).
+            if (await servesScreens(clean) === 'no') {
+                setError(t('errors.notScreens'));
                 return;
             }
             await setServerUrl(clean);

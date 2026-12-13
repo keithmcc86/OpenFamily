@@ -25,6 +25,12 @@ final class RuntimeConfig {
     static final String SERVER_KEY = "openfamily.serverUrl";
     /** Shown from the app's own files when the server doesn't answer. */
     static final String ERROR_PATH = "server-unreachable.html";
+    /**
+     * The name the app's own handle has in its pages (see ShellInterface). The
+     * error page needs it: Capacitor shows that page at http://localhost/,
+     * where its bridge (window.Capacitor) is not injected.
+     */
+    static final String JS_INTERFACE = "OpenFamilyShell";
 
     private static final String TAG = "OpenFamily";
     private static final String RUNTIME_DIR = "runtime-config";
@@ -59,6 +65,27 @@ final class RuntimeConfig {
         server.put("url", serverUrl.trim().replaceAll("/+$", ""));
         server.put("errorPath", errorPath);
         return config.toString();
+    }
+
+    /** The saved address, or "" when there is none. */
+    static String savedServerUrl(Context context) {
+        String saved = context.getSharedPreferences(PREFS_GROUP, Context.MODE_PRIVATE).getString(SERVER_KEY, null);
+        return saved == null ? "" : saved.trim().replaceAll("/+$", "");
+    }
+
+    /** Forget the saved address (the setup screen then asks again). */
+    static void forgetServer(Context context) {
+        context.getSharedPreferences(PREFS_GROUP, Context.MODE_PRIVATE).edit().remove(SERVER_KEY).commit();
+    }
+
+    /** Start the app over, so MainActivity reads the saved address again. */
+    static void restart(android.app.Activity activity) {
+        activity.runOnUiThread(() -> {
+            android.content.Intent intent = new android.content.Intent(activity, MainActivity.class);
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            activity.startActivity(intent);
+            activity.overridePendingTransition(0, 0);
+        });
     }
 
     /** The config that opens the saved server, or null for the bundled screens. */

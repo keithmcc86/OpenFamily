@@ -8,7 +8,8 @@
   "connecting": "Conectando…",
   "errors": {
     "invalid": "Digite uma URL válida começando com http:// ou https://",
-    "unreachable": "Não foi possível conectar ao servidor. Verifique o endereço e se o servidor está rodando."
+    "unreachable": "Não foi possível conectar ao servidor. Verifique o endereço e se o servidor está rodando.",
+    "notScreens": "Este endereço responde, mas não serve as telas do OpenFamily. Use o endereço que você abre no navegador."
   },
   "settings": {
     "title": "Servidor",

@@ -8,7 +8,8 @@
   "connecting": "Connecting…",
   "errors": {
     "invalid": "Enter a valid URL starting with http:// or https://",
-    "unreachable": "Couldn't reach this server. Check the address and that the server is running."
+    "unreachable": "Couldn't reach this server. Check the address and that the server is running.",
+    "notScreens": "This address answers, but it doesn't serve the OpenFamily screens. Use the address you open in a web browser."
   },
   "settings": {
     "title": "Server",

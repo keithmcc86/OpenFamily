@@ -8,7 +8,8 @@
   "connecting": "Connectant…",
   "errors": {
     "invalid": "Introdueix un URL vàlid que comenci per http:// o https://",
-    "unreachable": "No s’ha pogut accedir al servidor. Comprova l’adreça i que el servidor estigui en funcionament."
+    "unreachable": "No s’ha pogut accedir al servidor. Comprova l’adreça i que el servidor estigui en funcionament.",
+    "notScreens": "Aquesta adreça respon, però no serveix les pantalles d'OpenFamily. Fes servir l'adreça que obres al navegador."
   },
   "settings": {
     "title": "Servidor",

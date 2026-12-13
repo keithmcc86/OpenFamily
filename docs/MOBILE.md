@@ -11,14 +11,19 @@ like the Nextcloud / Home Assistant / Jellyfin apps. OpenFamily (NexaFlow) hosts
 
 ## How it connects
 
-- The web build resolves its API/WebSocket origin from the page (same-origin). The native
-  app has no origin, so `serverConfig` stores a user-entered base URL on the device
-  (`@capacitor/preferences`) and `apiBase()` / `wsBase()` use it.
+- At first launch the app's bundled setup screen asks for the server's **web address** (the
+  one you open in a browser, which serves the screens, not an API-only port) and stores it
+  on the device (`@capacitor/preferences`). From then on the app opens that server's own
+  screens (`MainActivity` sets Capacitor's `server.url` at start-up), so a server update
+  reaches the app without a new APK; the pages reload by themselves when the server has a
+  new version and nobody has touched the screen for a minute. If the server doesn't answer
+  at start-up, the app shows `server-unreachable.html` (bundled), which retries every 30 s
+  and offers to change the address.
 - Auth is a **Bearer token** (no cookies). The server already allows the app's shell
   origins (`http://localhost`, `https://localhost`, `capacitor://localhost`) in CORS, so
   **no `CORS_ORIGINS` change is needed** for the app to connect.
 - `androidScheme: 'http'` + cleartext is enabled so a plain‑HTTP LAN server
-  (`http://192.168.x.y:3001`) works out of the box. HTTPS / Tailscale addresses work too.
+  (`http://192.168.x.y:3000`) works out of the box. HTTPS / Tailscale addresses work too.
 
 ## Build the APK
 
@@ -164,6 +169,6 @@ at build time. Without it the links still work, they simply open in the browser.
 
 - **Push notifications**: the app reuses the existing **Web Push (VAPID)**, with no Firebase
   (keeps it Google‑free). Native UnifiedPush/ntfy can come later.
-- **Service worker** is disabled in the native build (`vite build --mode native`); the app
-  shell is already local, only API calls go to your server.
+- **Service worker**: not registered inside the app (and removed if one exists), so the
+  server's pages are never kept stale; browsers keep it.
 - `client/android/` is committed so CI and local builds use the exact same project.

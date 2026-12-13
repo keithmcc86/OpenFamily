@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IDLE_BEFORE_RELOAD_MS, VERSION_CHECK_MS, entryScriptFrom, shouldReload } from './appVersion';
+import { IDLE_BEFORE_RELOAD_MS, VERSION_CHECK_MS, entryScriptFrom, isEditable, servesScreens, shouldReload } from './appVersion';
 
 describe('timings', () => {
     it('match the agreed rules', () => {
@@ -28,7 +28,7 @@ describe('entryScriptFrom', () => {
 });
 
 describe('shouldReload', () => {
-    const base = { running: '/assets/index-old.js', latest: '/assets/index-new.js', lastTouchAt: 0 };
+    const base = { running: '/assets/index-old.js', latest: '/assets/index-new.js', lastTouchAt: 0, editing: false };
     it('reloads for a new version after a minute untouched', () => {
         expect(shouldReload({ ...base, now: 60_000 })).toBe(true);
     });
@@ -38,8 +38,45 @@ describe('shouldReload', () => {
     it('does nothing for the same version', () => {
         expect(shouldReload({ ...base, latest: base.running, now: 120_000 })).toBe(false);
     });
+    it('never reloads while someone is typing in a field', () => {
+        expect(shouldReload({ ...base, editing: true, now: 600_000 })).toBe(false);
+    });
     it('does nothing when either version is unknown', () => {
         expect(shouldReload({ ...base, latest: null, now: 120_000 })).toBe(false);
         expect(shouldReload({ ...base, running: null, now: 120_000 })).toBe(false);
+    });
+});
+
+describe('isEditable', () => {
+    it('counts text fields, text areas, selects and editable regions', () => {
+        expect(isEditable({ tagName: 'INPUT', type: 'text' })).toBe(true);
+        expect(isEditable({ tagName: 'TEXTAREA' })).toBe(true);
+        expect(isEditable({ tagName: 'SELECT' })).toBe(true);
+        expect(isEditable({ tagName: 'DIV', isContentEditable: true })).toBe(true);
+    });
+    it('does not count buttons, checkboxes or nothing', () => {
+        expect(isEditable({ tagName: 'BUTTON' })).toBe(false);
+        expect(isEditable({ tagName: 'INPUT', type: 'checkbox' })).toBe(false);
+        expect(isEditable({ tagName: 'INPUT', type: 'button' })).toBe(false);
+        expect(isEditable(null)).toBe(false);
+    });
+});
+
+describe('servesScreens', () => {
+    const answer = (status: number, body: string) => async () => new Response(body, { status });
+    it('says yes for a page with the app bundle', async () => {
+        expect(await servesScreens('http://s.example', answer(200, '<script type="module" src="/assets/index-a.js"></script>'))).toBe('yes');
+    });
+    it('says no for an address that answers without the screens (the API-only port)', async () => {
+        expect(await servesScreens('http://s.example', answer(404, '{"success":false,"error":"Not found"}'))).toBe('no');
+        expect(await servesScreens('http://s.example', answer(200, '{"status":"ok"}'))).toBe('no');
+    });
+    it("can't tell when the answer can't be read (a web server that doesn't allow the app to look)", async () => {
+        expect(await servesScreens('http://s.example', async () => { throw new TypeError('Failed to fetch'); })).toBe('unknown');
+    });
+    it('asks for the root of the address', async () => {
+        let asked = '';
+        await servesScreens('http://s.example/', async (url) => { asked = String(url); return new Response('', { status: 200 }); });
+        expect(asked).toBe('http://s.example/');
     });
 });

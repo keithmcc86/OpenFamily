@@ -8,7 +8,8 @@
   "connecting": "正在连接……",
   "errors": {
     "invalid": "请输入以 http:// 或 https:// 开头的有效 URL",
-    "unreachable": "无法连接此服务器，请检查地址以及服务器是否正在运行。"
+    "unreachable": "无法连接此服务器，请检查地址以及服务器是否正在运行。",
+    "notScreens": "该地址有响应，但不提供 OpenFamily 的界面。请使用你在浏览器中打开的地址。"
   },
   "settings": {
     "title": "服务器",

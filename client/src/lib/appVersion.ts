@@ -18,6 +18,45 @@ export const entryScriptFrom = (html: string): string | null => {
     return null;
 };
 
-/** Reload only for a known, different version, and only after a quiet minute. */
-export const shouldReload = (o: { running: string | null; latest: string | null; lastTouchAt: number; now: number }): boolean =>
-    o.running !== null && o.latest !== null && o.running !== o.latest && o.now - o.lastTouchAt >= IDLE_BEFORE_RELOAD_MS;
+/**
+ * Reload only for a known, different version, only after a quiet minute, and
+ * never while someone is typing in a field (a reload would lose their text).
+ */
+export const shouldReload = (o: {
+    running: string | null;
+    latest: string | null;
+    lastTouchAt: number;
+    now: number;
+    editing: boolean;
+}): boolean =>
+    o.running !== null && o.latest !== null && o.running !== o.latest
+    && !o.editing && o.now - o.lastTouchAt >= IDLE_BEFORE_RELOAD_MS;
+
+const NOT_TYPED_INTO = new Set(['button', 'checkbox', 'radio', 'submit', 'reset', 'image', 'file', 'range', 'color', 'hidden']);
+
+/** Whether the focused element is one someone types into or chooses in. */
+export const isEditable = (el: { tagName: string; type?: string; isContentEditable?: boolean } | null): boolean => {
+    if (!el) return false;
+    if (el.isContentEditable) return true;
+    const tag = el.tagName.toUpperCase();
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return tag === 'INPUT' && !NOT_TYPED_INTO.has((el.type ?? 'text').toLowerCase());
+};
+
+/**
+ * Whether an address serves the OpenFamily screens (not only the data API).
+ * 'unknown' when the answer can't be read: a web server in front of the app
+ * may not let the app's setup screen look, which is fine.
+ */
+export const servesScreens = async (
+    url: string,
+    fetchImpl: (input: string, init?: RequestInit) => Promise<Response> = fetch,
+): Promise<'yes' | 'no' | 'unknown'> => {
+    try {
+        const response = await fetchImpl(`${url.replace(/\/+$/, '')}/`, { cache: 'no-store' });
+        const html = await response.text();
+        return response.ok && entryScriptFrom(html) !== null ? 'yes' : 'no';
+    } catch {
+        return 'unknown';
+    }
+};
