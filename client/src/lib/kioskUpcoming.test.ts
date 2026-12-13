@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    eventsOnDate, isAllDayOn, isFinished, minutesUntil, nextUp, nextWeekPlanningAfterLoad, planningOn, planningTimes, weekStartOf, ymd,
+    eventsOnDate, isAllDayOn, isFinished, minutesUntil, nextUp, nextWeekPlanningAfterLoad, planningOn, planningTimes, usableEnd, weekStartOf, ymd,
     NEXT_UP_MAX, NEXT_UP_WINDOW_MINUTES, type UpcomingItem,
 } from './kioskUpcoming';
 
@@ -211,5 +211,15 @@ describe('nextWeekPlanningAfterLoad', () => {
     });
     it('needs nothing when tomorrow is in this week', () => {
         expect(nextWeekPlanningAfterLoad(good, null, null)).toBeNull();
+    });
+});
+
+describe('usableEnd', () => {
+    it('gives the end when it is not before the start', () => {
+        expect(usableEnd({ start_time: '2026-03-05T11:00:00', end_time: '2026-03-05T12:00:00' })).toBe('2026-03-05T12:00:00');
+    });
+    it('gives none for a backwards or missing end', () => {
+        expect(usableEnd({ start_time: '2026-03-05T11:00:00', end_time: '2026-03-05T10:00:00' })).toBeNull();
+        expect(usableEnd({ start_time: '2026-03-05T11:00:00' })).toBeNull();
     });
 });

@@ -27,7 +27,7 @@ export const ymd = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() +
 
 const startDate = (item: UpcomingItem) => item.start_time.slice(0, 10);
 /** The end, unless it is before the start (the server stores those as given): then the event has none. */
-const usableEnd = (item: UpcomingItem): string | null =>
+export const usableEnd = (item: UpcomingItem): string | null =>
     item.end_time && item.end_time >= item.start_time ? item.end_time : null;
 const lastDate = (item: UpcomingItem) => usableEnd(item)?.slice(0, 10) ?? startDate(item);
 

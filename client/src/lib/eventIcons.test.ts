@@ -142,4 +142,25 @@ describe('eventIconKey', () => {
         expect(eventIconKey('Cumpleaños de Sam', 'birthday')).toBe('birthday');
         expect(eventIconKey('Anniversaire de Sam')).toBeNull();
     });
+    it('lets a phrase stand only for its own words: an earlier word elsewhere in the title still wins', () => {
+        expect(eventIconKey('Dentist then post office')).toBe('dentist');
+        expect(eventIconKey('GP then post office')).toBe('doctor');
+        expect(eventIconKey('Swimming gala dinner')).toBe('swimming');
+        expect(eventIconKey('Post office')).toBe('shopping');
+        expect(eventIconKey('Teacher training day')).toBe('school');
+    });
+
+    it('reads "Dr" as a doctor only before a name, not as a street', () => {
+        expect(eventIconKey('Party at 12 Oak Dr')).toBe('party');
+        expect(eventIconKey('Oak Dr, then lunch')).toBe('meal');
+        expect(eventIconKey('Dr Patel')).toBe('doctor');
+        expect(eventIconKey('Dr. Patel')).toBe('doctor');
+    });
+
+    it('keeps plural terms, and leaves only "terms and conditions" out', () => {
+        expect(eventIconKey('Half-terms')).toBe('holiday');
+        expect(eventIconKey('Terms start')).toBe('school');
+        expect(eventIconKey('Terms and conditions')).toBeNull();
+        expect(eventIconKey('Read the terms & conditions')).toBeNull();
+    });
 });

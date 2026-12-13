@@ -43,3 +43,12 @@ describe('chooseSavedServerUrl and an unusable saved address', () => {
         expect(chooseSavedServerUrl({ readable: false, value: null }, 'garbage')).toBe('');
     });
 });
+
+describe('serverUrlProblem and letters the app cannot read', () => {
+    it('refuses a host typed with accented letters, which the app could not open', () => {
+        expect(serverUrlProblem('http://café.example:5000')).toBe('invalid');
+    });
+    it('still accepts the same host written in its ASCII form', () => {
+        expect(serverUrlProblem('http://xn--caf-dma.example:5000')).toBeNull();
+    });
+});

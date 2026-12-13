@@ -14,7 +14,7 @@ import { formatTime, intlLocale, weekStartsOn } from '../i18n/format';
 import { cn } from '../lib/utils';
 import { currentVersionOf, describeKioskEvent, kioskWhen } from '../lib/kioskEventDetail';
 import { isTheirs, orderTasksForKiosk, selectionStillValid } from '../lib/kioskPeople';
-import { eventsOnDate, isAllDayOn, isFinished, nextUp, nextWeekPlanningAfterLoad, planningAsEvent, planningOn, weekStartOf, ymd } from '../lib/kioskUpcoming';
+import { eventsOnDate, isAllDayOn, isFinished, nextUp, nextWeekPlanningAfterLoad, planningAsEvent, planningOn, usableEnd, weekStartOf, ymd } from '../lib/kioskUpcoming';
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { EventIcon } from '../components/app/EventIcon';
 import { NextUpBanner } from '../components/app/NextUpBanner';
@@ -597,7 +597,7 @@ const Kiosk: React.FC = () => {
                 people,
                 title: a.title,
                 sortKey: allDay ? '' : a.start_time.slice(11, 19),
-                when: allDay ? t('kiosk:allDay') : a.end_time ? `${formatTime(a.start_time)}–${formatTime(a.end_time)}` : formatTime(a.start_time),
+                when: allDay ? t('kiosk:allDay') : usableEnd(a) ? `${formatTime(a.start_time)}–${formatTime(usableEnd(a)!)}` : formatTime(a.start_time),
                 event: a,
             });
         }

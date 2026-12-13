@@ -50,6 +50,10 @@ export const chooseSavedServerUrl = (
 export const serverUrlProblem = (url: string): 'invalid' | 'underscore' | null => {
     const trimmed = url.trim();
     if (!/^https?:\/\//i.test(trimmed) || /\s/.test(trimmed)) return 'invalid';
+    // The host as typed is what is saved and what the app reads: it must be plain ASCII
+    // (a browser would turn "café" into punycode, the app's start-up check would not).
+    const typedHost = trimmed.replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
+    if (/[^\x21-\x7e]/.test(typedHost)) return 'invalid';
     let host: string;
     try {
         host = new URL(trimmed).hostname;

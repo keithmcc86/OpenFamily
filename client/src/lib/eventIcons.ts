@@ -21,7 +21,8 @@ export const EVENT_ICON_GROUPS: ReadonlyArray<{ key: EventIconKey; words: readon
     { key: 'birthday', words: ['birthday', 'bday'] },
     { key: 'christmas', words: ['christmas', 'xmas', 'santa'] },
     { key: 'dentist', words: ['dentist', 'orthodontist', 'dental'] },
-    { key: 'doctor', words: ['doctor', 'dr', 'gp', 'hospital', 'clinic', 'nurse', 'vaccination', 'jab'] },
+    // Also "Dr" before a name (DOCTOR_TITLE below): on its own it is as often a street.
+    { key: 'doctor', words: ['doctor', 'gp', 'hospital', 'clinic', 'nurse', 'vaccination', 'jab'] },
     { key: 'optician', words: ['optician', 'eye test', 'eye exam'] },
     { key: 'haircut', words: ['haircut', 'hair cut', 'hairdresser', 'barber'] },
     { key: 'vet', words: ['vet'] },
@@ -55,8 +56,8 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
 
 // Words of a two-word keyword may be joined by spaces, hyphens or dashes (half-term, half–term).
 const JOINER = '[\\s\\-\u2010\u2011\u2013\u2014]+';
-// Short words and "term" take no plural: "GPS" is not a doctor, "Terms and conditions" not school.
-const NO_PLURAL = new Set(['dr', 'gp', 'term']);
+// "GP" takes no plural: "GPS" is not a doctor.
+const NO_PLURAL = new Set(['gp']);
 const POSSESSIVE = "(?:['’]s?)?";
 
 // Each word may take a plural or possessive ending (swims, nurseries, parent's, parents').
@@ -76,21 +77,34 @@ const wholeWords = (keywords: readonly string[]): RegExp | null =>
 
 /**
  * Phrases that look like a keyword but are not one, taken out of the title
- * before matching: "Meeting friends" is not work, "Long-term plan" not school,
- * "Band 5" (a grade) not music.
+ * before matching: "Meeting friends" is not work, "Long-term plan" and "Terms
+ * and conditions" not school, "Band 5" (a grade) not music.
  */
 const NOT_KEYWORDS = new RegExp(
-    BOUNDED([...['meeting friends', 'meeting up', 'meet up', 'long term', 'short term'].map(keywordPattern), `band${JOINER}?\\d+`].join('|')),
+    BOUNDED([
+        ...['meeting friends', 'meeting up', 'meet up', 'long term', 'short term'].map(keywordPattern),
+        `terms?${JOINER}(?:and|&)${JOINER}conditions`,
+        `band${JOINER}?\\d+`,
+    ].join('|')),
     'giu',
 );
 
+/** "Dr" as a doctor's title: before a capitalised name ("Dr Patel", "Dr. Patel"), never a street ("Oak Dr"). */
+const DOCTOR_TITLE = /(?:^|[^\p{L}\p{N}])[Dd][Rr]\.?\s+\p{Lu}/u;
+
 const isPhrase = (keyword: string): boolean => /[\s-]/.test(keyword);
 
-const PHRASES = EVENT_ICON_GROUPS.map(({ key, words }) => ({ key, pattern: wholeWords(words.filter(isPhrase)) }));
-const WORDS = EVENT_ICON_GROUPS.map(({ key, words }) => ({ key, pattern: wholeWords(words.filter((w) => !isPhrase(w))) }));
+const PHRASES = EVENT_ICON_GROUPS.map(({ key, words }) => {
+    const pattern = wholeWords(words.filter(isPhrase));
+    return { key, pattern, everywhere: pattern ? new RegExp(pattern.source, 'giu') : null };
+});
+const WORDS = EVENT_ICON_GROUPS.map(({ key, words }) => {
+    const pattern = wholeWords(words.filter((w) => !isPhrase(w)));
+    return { key, test: (title: string) => Boolean(pattern?.test(title)) || (key === 'doctor' && DOCTOR_TITLE.test(title)) };
+});
 
-const firstMatch = (passes: typeof PHRASES, title: string): EventIconKey | undefined =>
-    passes.find(({ pattern }) => pattern?.test(title))?.key;
+const firstWord = (groups: typeof WORDS, title: string): EventIconKey | undefined =>
+    groups.find(({ test }) => test(title))?.key;
 
 /**
  * The icon group for an event title, or null when no keyword matches. A row
@@ -100,5 +114,12 @@ const firstMatch = (passes: typeof PHRASES, title: string): EventIconKey | undef
 export const eventIconKey = (title: string, kind?: string): EventIconKey | null => {
     if (kind === 'birthday') return 'birthday';
     const plain = title.replace(NOT_KEYWORDS, ' ');
-    return firstMatch(PHRASES, plain) ?? firstMatch(WORDS, plain) ?? null;
+    // A phrase stands for its own words ("post office" is not work), but a word
+    // of an earlier group elsewhere in the title still wins ("Dentist then post office").
+    const phrase = PHRASES.findIndex(({ pattern }) => pattern?.test(plain));
+    if (phrase >= 0) {
+        const rest = plain.replace(PHRASES[phrase].everywhere!, ' ');
+        return firstWord(WORDS.slice(0, phrase), rest) ?? PHRASES[phrase].key;
+    }
+    return firstWord(WORDS, plain) ?? null;
 };
