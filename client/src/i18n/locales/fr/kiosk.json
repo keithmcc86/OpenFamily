@@ -42,7 +42,9 @@
     "screensaverStyle": "Ce que montre l'économiseur d'écran",
     "screensaverPhotos": "Photos",
     "screensaverClock": "Horloge mobile",
-    "screensaverStyleHint": "Les photos viennent de votre intégration Immich ; sans elle, l'horloge s'affiche."
+    "screensaverStyleHint": "Les photos viennent de votre intégration Immich ; sans elle, l'horloge s'affiche.",
+    "celebrations": "Fêtes",
+    "celebrationsHint": "Ballons, neige et vœux pour les anniversaires, les fêtes et vos journées de famille"
   },
   "settings": {
     "title": "Affichage kiosk",
@@ -60,5 +62,11 @@
   "people": {
     "only": "Afficher seulement pour {{name}}",
     "group": "Membres de la famille"
+  },
+  "celebration": {
+    "birthday": "Joyeux anniversaire, {{name}} !",
+    "christmas": "Joyeux Noël !",
+    "newYear": "Bonne année !",
+    "halloween": "Joyeux Halloween !"
   }
 }

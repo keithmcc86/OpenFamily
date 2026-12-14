@@ -42,7 +42,9 @@
     "screensaverStyle": "Qué muestra el salvapantallas",
     "screensaverPhotos": "Fotos",
     "screensaverClock": "Reloj en movimiento",
-    "screensaverStyleHint": "Las fotos vienen de tu integración con Immich; sin ella, se muestra el reloj."
+    "screensaverStyleHint": "Las fotos vienen de tu integración con Immich; sin ella, se muestra el reloj.",
+    "celebrations": "Celebraciones",
+    "celebrationsHint": "Globos, nieve y felicitaciones en cumpleaños, fiestas y los días de tu familia"
   },
   "settings": {
     "title": "Pantalla quiosco",
@@ -60,5 +62,11 @@
   "people": {
     "only": "Mostrar solo lo de {{name}}",
     "group": "Miembros de la familia"
+  },
+  "celebration": {
+    "birthday": "¡Feliz cumpleaños, {{name}}!",
+    "christmas": "¡Feliz Navidad!",
+    "newYear": "¡Feliz Año Nuevo!",
+    "halloween": "¡Feliz Halloween!"
   }
 }

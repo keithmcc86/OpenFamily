@@ -42,7 +42,9 @@
     "screensaverStyle": "Was der Bildschirmschoner zeigt",
     "screensaverPhotos": "Fotos",
     "screensaverClock": "Wandernde Uhr",
-    "screensaverStyleHint": "Die Fotos kommen aus deiner Immich-Integration; ohne sie wird die Uhr angezeigt."
+    "screensaverStyleHint": "Die Fotos kommen aus deiner Immich-Integration; ohne sie wird die Uhr angezeigt.",
+    "celebrations": "Feiertage",
+    "celebrationsHint": "Ballons, Schnee und Grüße an Geburtstagen, Feiertagen und euren Familientagen"
   },
   "settings": {
     "title": "Kiosk-Anzeige",
@@ -60,5 +62,11 @@
   "people": {
     "only": "Nur {{name}} zeigen",
     "group": "Familienmitglieder"
+  },
+  "celebration": {
+    "birthday": "Alles Gute zum Geburtstag, {{name}}!",
+    "christmas": "Frohe Weihnachten!",
+    "newYear": "Frohes neues Jahr!",
+    "halloween": "Fröhliches Halloween!"
   }
 }

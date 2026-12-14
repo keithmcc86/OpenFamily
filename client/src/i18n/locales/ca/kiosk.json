@@ -42,7 +42,9 @@
     "screensaverStyle": "Què mostra l'estalvi de pantalla",
     "screensaverPhotos": "Fotos",
     "screensaverClock": "Rellotge en moviment",
-    "screensaverStyleHint": "Les fotos venen de la teva integració amb Immich; sense ella, es mostra el rellotge."
+    "screensaverStyleHint": "Les fotos venen de la teva integració amb Immich; sense ella, es mostra el rellotge.",
+    "celebrations": "Celebracions",
+    "celebrationsHint": "Globus, neu i felicitacions als aniversaris, les festes i els dies de la vostra família"
   },
   "settings": {
     "title": "Pantalla d'exposició",
@@ -60,5 +62,11 @@
   "people": {
     "only": "Mostra només el de {{name}}",
     "group": "Membres de la família"
+  },
+  "celebration": {
+    "birthday": "Per molts anys, {{name}}!",
+    "christmas": "Bon Nadal!",
+    "newYear": "Bon any nou!",
+    "halloween": "Feliç Halloween!"
   }
 }

@@ -18,6 +18,9 @@ import { eventsOnDate, isAllDayOn, isFinished, nextUp, nextWeekPlanningAfterLoad
 import { MemberAvatar } from '../components/app/MemberAvatar';
 import { EventIcon } from '../components/app/EventIcon';
 import { NextUpBanner } from '../components/app/NextUpBanner';
+import { CelebrationLayer } from '../components/app/CelebrationLayer';
+import { CelebrationBanners } from '../components/app/CelebrationBanners';
+import { birthdayPeople, celebrationsOn, type Celebration, type FamilyDay } from '../lib/celebrations';
 import FamilyNotes, { type FamilyNote } from '../components/app/FamilyNotes';
 import KioskScreensaver, { type ScreensaverStyle } from '../components/app/KioskScreensaver';
 
@@ -49,6 +52,8 @@ interface KioskSettings {
     screensaverStyle: ScreensaverStyle;
     /** Multiplies every text size on this screen. 1 = the sizes as designed. */
     textScale: number;
+    /** Balloons, snow and greetings on birthdays, holidays and the family's own days. */
+    celebrations: boolean;
 }
 
 // The delays offered in the display settings, in minutes; 0 is "off".
@@ -90,6 +95,8 @@ const loadKioskSettings = (): KioskSettings => {
                     : 0,
                 screensaverStyle: parsed.screensaverStyle === 'clock' ? 'clock' : 'photos',
                 textScale: TEXT_SCALES.includes(parsed.textScale as number) ? (parsed.textScale as number) : 1,
+                // On unless this screen was told otherwise (settings saved before it existed included).
+                celebrations: parsed.celebrations !== false,
             };
         }
     } catch { /* corrupted settings → defaults */ }
@@ -100,6 +107,7 @@ const loadKioskSettings = (): KioskSettings => {
         screensaverMinutes: 0,
         screensaverStyle: 'photos',
         textScale: 1,
+        celebrations: true,
     };
 };
 
@@ -230,6 +238,8 @@ const Kiosk: React.FC = () => {
     const [shopping, setShopping] = useState<ShoppingItem[]>([]);
     const [notes, setNotes] = useState<FamilyNote[]>([]);
     const [family, setFamily] = useState<FamilyEntry[]>([]);
+    // The family's own yearly days; the last good list stays when a reload fails.
+    const [familyDays, setFamilyDays] = useState<FamilyDay[]>([]);
     // Tap a face to light up only that person's things. Never saved: a reload starts with everyone.
     const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
     const [selectionTouchedAt, setSelectionTouchedAt] = useState(0);
@@ -295,7 +305,7 @@ const Kiosk: React.FC = () => {
         const tomorrowWeekStart = weekStartOf(tomorrow, weekStartsOn());
         const tomorrowInNextWeek = ymd(tomorrowWeekStart) !== ymd(weekStart);
         try {
-            const [apptRes, mealRes, planRes, shopRes, notesRes, familyRes, nextPlanRes] = await Promise.all([
+            const [apptRes, mealRes, planRes, shopRes, notesRes, familyRes, nextPlanRes, familyDaysRes] = await Promise.all([
                 api.get<{ success: boolean; data: Appointment[] }>(`/api/appointments?start_date=${start}&end_date=${end}`),
                 api.get<{ success: boolean; data: MealPlan[] }>(`/api/meal-plans?start_date=${ymd(today)}&end_date=${ymd(today)}`),
                 api.get<{ success: boolean; data: PlanningEntry[] }>(`/api/planning?week_start=${ymd(weekStart)}`),
@@ -307,6 +317,8 @@ const Kiosk: React.FC = () => {
                 tomorrowInNextWeek
                     ? api.get<{ success: boolean; data: PlanningEntry[] }>(`/api/planning?week_start=${ymd(tomorrowWeekStart)}`).catch(() => null)
                     : Promise.resolve(null),
+                // A failure here (an older server, the demo) only costs the family's own days.
+                api.get<{ success: boolean; data: { days: FamilyDay[] } }>('/api/auth/family-days').catch(() => null),
             ]);
             if (apptRes.success) setAppointments(apptRes.data);
             if (mealRes.success) setMeals(mealRes.data);
@@ -319,6 +331,7 @@ const Kiosk: React.FC = () => {
             if (shopRes.success) setShopping(shopRes.data);
             if (notesRes.success) setNotes(notesRes.data);
             if (familyRes?.success) setFamily(familyRes.data);
+            if (familyDaysRes?.success && Array.isArray(familyDaysRes.data?.days)) setFamilyDays(familyDaysRes.data.days);
         } catch (e) {
             console.error('Kiosk load error:', e);
         }
@@ -521,6 +534,12 @@ const Kiosk: React.FC = () => {
         void loadAll();
     }, [todayDate]);
     const todayAppts = useMemo(() => eventsOnDate(appointments, todayDate), [appointments, todayDate]);
+    // What today celebrates; follows todayDate, so it changes at midnight without a reload.
+    const celebration = useMemo<Celebration>(() => {
+        if (!settings.celebrations) return { look: null, banners: [] };
+        const [y, m, d] = todayDate.split('-').map(Number);
+        return celebrationsOn(new Date(y, m - 1, d), birthdayPeople(todayAppts), familyDays);
+    }, [settings.celebrations, todayDate, todayAppts, familyDays]);
     const tomorrowAppts = useMemo(() => eventsOnDate(appointments, tomorrowDate), [appointments, tomorrowDate]);
 
     // The kiosk's own day (it turns at midnight with the clock), not whenever the list last changed.
@@ -634,6 +653,9 @@ const Kiosk: React.FC = () => {
                     <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/60" />
                 </div>
             )}
+
+            {/* A day worth celebrating: its look, above the photos and below the panels. */}
+            {celebration.look && !idle && <CelebrationLayer look={celebration.look} />}
 
             <div className="relative z-10">
             {/* Top bar */}
@@ -763,6 +785,8 @@ const Kiosk: React.FC = () => {
                     })}
                 </div>
             )}
+
+            <CelebrationBanners banners={celebration.banners} photoOf={photoOf} className="px-6 pt-5 lg:px-12" />
 
             <NextUpBanner
                 shown={banner.shown}
@@ -1170,6 +1194,30 @@ const Kiosk: React.FC = () => {
                                 <span className={cn(
                                     'absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all',
                                     settings.photoBackground ? 'left-6' : 'left-1'
+                                )} />
+                            </button>
+                        </div>
+
+                        {/* Celebrations toggle */}
+                        <div className="mt-6 flex items-start justify-between gap-4">
+                            <div>
+                                <p className="text-caption font-medium">{t('kiosk:displaySettings.celebrations')}</p>
+                                <p className="mt-0.5 text-micro text-muted-foreground">{t('kiosk:displaySettings.celebrationsHint')}</p>
+                            </div>
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={settings.celebrations}
+                                aria-label={t('kiosk:displaySettings.celebrations')}
+                                onClick={() => setSettings((s) => ({ ...s, celebrations: !s.celebrations }))}
+                                className={cn(
+                                    'relative h-7 w-12 shrink-0 rounded-full transition-colors',
+                                    settings.celebrations ? 'bg-primary' : 'border border-border bg-surface-2'
+                                )}
+                            >
+                                <span className={cn(
+                                    'absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all',
+                                    settings.celebrations ? 'left-6' : 'left-1'
                                 )} />
                             </button>
                         </div>

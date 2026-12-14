@@ -42,7 +42,9 @@
     "screensaverStyle": "What the screensaver shows",
     "screensaverPhotos": "Photos",
     "screensaverClock": "Moving clock",
-    "screensaverStyleHint": "Photos come from your Immich integration; without it, the clock is shown."
+    "screensaverStyleHint": "Photos come from your Immich integration; without it, the clock is shown.",
+    "celebrations": "Celebrations",
+    "celebrationsHint": "Balloons, snow and greetings on birthdays, holidays and your family days"
   },
   "settings": {
     "title": "Kiosk display",
@@ -60,5 +62,11 @@
   "people": {
     "only": "Show only {{name}}'s things",
     "group": "Family members"
+  },
+  "celebration": {
+    "birthday": "Happy birthday, {{name}}!",
+    "christmas": "Merry Christmas!",
+    "newYear": "Happy New Year!",
+    "halloween": "Happy Halloween!"
   }
 }

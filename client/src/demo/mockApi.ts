@@ -342,6 +342,8 @@ async function route(method: string, path: string, q: Record<string, string>, bo
         }
         return ok({ disabled_modules: (store.user.disabled_modules as string[]) ?? [] });
     }
+    // The demo keeps no family days (mirrors GET /api/auth/family-days).
+    if (path === '/api/auth/family-days') return ok({ days: [] });
     if (path === '/api/auth/dashboard-prefs') {
         if (method === 'PUT') demoDashboardPrefs = { ...demoDashboardPrefs, ...body };
         return ok(demoDashboardPrefs);

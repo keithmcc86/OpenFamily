@@ -42,7 +42,9 @@
     "screensaverStyle": "スクリーンセーバーに表示するもの",
     "screensaverPhotos": "写真",
     "screensaverClock": "動く時計",
-    "screensaverStyleHint": "写真はImmich連携から取得します。連携がない場合は時計が表示されます。"
+    "screensaverStyleHint": "写真はImmich連携から取得します。連携がない場合は時計が表示されます。",
+    "celebrations": "お祝い",
+    "celebrationsHint": "誕生日や祝日、家族の記念日に風船や雪、お祝いのメッセージを表示します"
   },
   "settings": {
     "title": "キオスク表示",
@@ -60,5 +62,11 @@
   "people": {
     "only": "{{name}} の予定だけ表示",
     "group": "家族"
+  },
+  "celebration": {
+    "birthday": "{{name}}さん、お誕生日おめでとう！",
+    "christmas": "メリークリスマス！",
+    "newYear": "あけましておめでとう！",
+    "halloween": "ハッピーハロウィン！"
   }
 }

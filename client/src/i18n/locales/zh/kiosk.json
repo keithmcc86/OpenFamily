@@ -42,7 +42,9 @@
     "screensaverStyle": "屏幕保护显示的内容",
     "screensaverPhotos": "照片",
     "screensaverClock": "移动时钟",
-    "screensaverStyleHint": "照片来自您的 Immich 集成；未连接时显示时钟。"
+    "screensaverStyleHint": "照片来自您的 Immich 集成；未连接时显示时钟。",
+    "celebrations": "庆祝",
+    "celebrationsHint": "在生日、节日和家庭纪念日显示气球、雪花和祝福"
   },
   "settings": {
     "title": "信息屏",
@@ -60,5 +62,11 @@
   "people": {
     "only": "只显示 {{name}} 的事项",
     "group": "家庭成员"
+  },
+  "celebration": {
+    "birthday": "{{name}}，生日快乐！",
+    "christmas": "圣诞快乐！",
+    "newYear": "新年快乐！",
+    "halloween": "万圣节快乐！"
   }
 }

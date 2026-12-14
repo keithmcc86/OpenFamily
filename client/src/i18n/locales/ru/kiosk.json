@@ -42,7 +42,9 @@
     "screensaverStyle": "Что показывает заставка",
     "screensaverPhotos": "Фото",
     "screensaverClock": "Движущиеся часы",
-    "screensaverStyleHint": "Фотографии берутся из вашей интеграции с Immich; без неё показываются часы."
+    "screensaverStyleHint": "Фотографии берутся из вашей интеграции с Immich; без неё показываются часы.",
+    "celebrations": "Праздники",
+    "celebrationsHint": "Шарики, снег и поздравления в дни рождения, праздники и семейные даты"
   },
   "settings": {
     "title": "Экран-киоск",
@@ -60,5 +62,11 @@
   "people": {
     "only": "Показать только для: {{name}}",
     "group": "Члены семьи"
+  },
+  "celebration": {
+    "birthday": "С днём рождения, {{name}}!",
+    "christmas": "С Рождеством!",
+    "newYear": "С Новым годом!",
+    "halloween": "Счастливого Хэллоуина!"
   }
 }
