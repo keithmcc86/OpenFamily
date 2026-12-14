@@ -21,6 +21,7 @@ import { NextUpBanner } from '../components/app/NextUpBanner';
 import { CelebrationLayer } from '../components/app/CelebrationLayer';
 import { CelebrationBanners } from '../components/app/CelebrationBanners';
 import { birthdayPeople, celebrationsOn, type Celebration, type FamilyDay } from '../lib/celebrations';
+import { panelSurface, topButtonSurface } from '../lib/kioskSurfaces';
 import FamilyNotes, { type FamilyNote } from '../components/app/FamilyNotes';
 import KioskScreensaver, { type ScreensaverStyle } from '../components/app/KioskScreensaver';
 
@@ -628,18 +629,13 @@ const Kiosk: React.FC = () => {
     // Panels become translucent + blurred over the photo so they stay readable.
     const panelClass = cn(
         'rounded-card border p-6',
-        photoActive ? 'border-white/10 bg-card/80 backdrop-blur-md' : 'border-border bg-card'
+        panelSurface(photoActive, celebration.look !== null && !idle)
     );
     // The station is the better reading when it answers (it is in the garden, not a
     // regional model); the forecast's current temperature is the fallback.
     const liveTempC = station?.tempC ?? weather?.temp ?? null;
 
-    const topButtonClass = cn(
-        'rounded-input border p-2.5 transition-colors',
-        photoActive
-            ? 'border-white/20 bg-black/30 text-white/80 backdrop-blur-md hover:text-white'
-            : 'border-border bg-card text-muted-foreground hover:text-foreground hover:border-border-strong'
-    );
+    const topButtonClass = cn('rounded-input border p-2.5 transition-colors', topButtonSurface(photoActive, celebration.look !== null && !idle));
 
     return (
         <div

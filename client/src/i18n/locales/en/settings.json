@@ -281,6 +281,8 @@
     "add": "Add",
     "remove": "Remove {{name}}",
     "empty": "No family days yet.",
-    "saveFailed": "Could not save. Try again."
+    "saveFailed": "Could not save. Try again.",
+    "loadFailed": "Could not load your family days.",
+    "retry": "Try again"
   }
 }

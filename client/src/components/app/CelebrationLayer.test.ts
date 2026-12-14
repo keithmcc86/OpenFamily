@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { CelebrationLayer } from './CelebrationLayer';
+import { CelebrationLayer, SNOW_COLORS } from './CelebrationLayer';
 import type { Look } from '../../lib/celebrations';
 
 const LOOKS: Look[] = ['balloons', 'snow', 'confetti', 'bats', 'hearts'];
@@ -36,5 +36,31 @@ describe('CelebrationLayer', () => {
             expect(value).toBeGreaterThanOrEqual(0);
             expect(value).toBeLessThanOrEqual(100);
         }
+    });
+});
+
+// Contrast ratio of two colours (WCAG relative luminance).
+const luminance = (rgb: [number, number, number]) => {
+    const [r, g, b] = rgb.map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const hexRgb = (hex: string): [number, number, number] =>
+    [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+const contrast = (a: [number, number, number], b: [number, number, number]) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+};
+
+describe('the snow', () => {
+    // The kiosk's background in the light and the dark theme (design/tokens.css).
+    const LIGHT: [number, number, number] = [247, 242, 233];
+    const DARK: [number, number, number] = [15, 15, 16];
+
+    it.each(SNOW_COLORS)('can be seen on the light and the dark background (%s)', (color) => {
+        expect(contrast(hexRgb(color), LIGHT)).toBeGreaterThanOrEqual(2);
+        expect(contrast(hexRgb(color), DARK)).toBeGreaterThanOrEqual(2);
     });
 });

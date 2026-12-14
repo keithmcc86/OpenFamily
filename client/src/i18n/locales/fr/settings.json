@@ -281,6 +281,8 @@
     "add": "Ajouter",
     "remove": "Supprimer {{name}}",
     "empty": "Aucune journée de famille pour l'instant.",
-    "saveFailed": "Enregistrement impossible. Réessayez."
+    "saveFailed": "Enregistrement impossible. Réessayez.",
+    "loadFailed": "Impossible de charger vos journées de famille.",
+    "retry": "Réessayer"
   }
 }

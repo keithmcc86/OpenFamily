@@ -5,7 +5,7 @@ import { Card, CardContent, Button, Input, Select } from '../ui';
 import { api } from '../../lib/api';
 import { intlLocale } from '../../i18n/format';
 import type { FamilyDay } from '../../lib/celebrations';
-import { clampDay, daysInMonth } from '../../lib/familyDays';
+import { clampDay, daysInMonth, withAddedDay } from '../../lib/familyDays';
 
 const LOOKS: FamilyDay['look'][] = ['hearts', 'balloons', 'confetti'];
 const MAX_NAME = 60;
@@ -24,12 +24,16 @@ const FamilyDaysCard: React.FC = () => {
     const [look, setLook] = useState<FamilyDay['look']>('hearts');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    // A list that failed to load is never shown as empty: adding to it would wipe the saved days.
+    const [loadFailed, setLoadFailed] = useState(false);
 
-    useEffect(() => {
+    const load = () => {
+        setLoadFailed(false);
         api.get<{ success: boolean; data: { days: FamilyDay[] } }>('/api/auth/family-days')
             .then((res) => setDays(res.data.days))
-            .catch(() => setDays([]));
-    }, []);
+            .catch(() => setLoadFailed(true));
+    };
+    useEffect(load, []);
 
     // Month names and "3 September" in the person's own language; 2000 is a leap year.
     const monthName = useMemo(() => new Intl.DateTimeFormat(intlLocale(), { month: 'long' }), []);
@@ -60,14 +64,16 @@ const FamilyDaysCard: React.FC = () => {
         }
     };
 
-    if (!days) return null;
     const trimmed = name.trim();
 
     const add = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!trimmed) return;
-        if (await save([...days, { name: trimmed, month, day, look }])) setName('');
+        const next = withAddedDay(days, { name: trimmed, month, day, look });
+        if (next && (await save(next))) setName('');
     };
+
+    if (!days && !loadFailed) return null;
 
     return (
         <Card>
@@ -80,7 +86,12 @@ const FamilyDaysCard: React.FC = () => {
                         <h3 className="text-caption font-semibold text-foreground">{t('familyDays.title')}</h3>
                         <p className="mt-1 text-micro text-muted-foreground">{t('familyDays.description')}</p>
 
-                        {days.length === 0 ? (
+                        {!days ? (
+                            <div className="mt-3 flex flex-wrap items-center gap-3">
+                                <p className="text-caption text-danger">{t('familyDays.loadFailed')}</p>
+                                <Button type="button" variant="ghost" size="sm" onClick={load}>{t('familyDays.retry')}</Button>
+                            </div>
+                        ) : days.length === 0 ? (
                             <p className="mt-3 text-caption text-muted-foreground">{t('familyDays.empty')}</p>
                         ) : (
                             <ul className="mt-3 divide-y divide-border">
@@ -107,7 +118,7 @@ const FamilyDaysCard: React.FC = () => {
                             </ul>
                         )}
 
-                        <form onSubmit={(event) => void add(event)} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1.4fr_0.8fr_1.2fr_auto] lg:items-end">
+                        {days && <form onSubmit={(event) => void add(event)} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1.4fr_0.8fr_1.2fr_auto] lg:items-end">
                             <label className="block">
                                 <span className="mb-1 block text-micro text-muted-foreground">{t('familyDays.name')}</span>
                                 <Input value={name} maxLength={MAX_NAME} onChange={(e) => setName(e.target.value)} />
@@ -135,7 +146,7 @@ const FamilyDaysCard: React.FC = () => {
                             <Button type="submit" variant="secondary" size="sm" disabled={saving || !trimmed}>
                                 {t('familyDays.add')}
                             </Button>
-                        </form>
+                        </form>}
                         {error && <p className="mt-2 text-micro text-danger">{error}</p>}
                     </div>
                 </div>

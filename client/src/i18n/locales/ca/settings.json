@@ -281,6 +281,8 @@
     "add": "Afegeix",
     "remove": "Treu {{name}}",
     "empty": "Encara no hi ha dies de la família.",
-    "saveFailed": "No s'ha pogut desar. Torna-ho a provar."
+    "saveFailed": "No s'ha pogut desar. Torna-ho a provar.",
+    "loadFailed": "No s'han pogut carregar els dies de la família.",
+    "retry": "Torna-ho a provar"
   }
 }

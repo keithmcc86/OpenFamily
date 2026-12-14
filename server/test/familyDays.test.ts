@@ -101,4 +101,23 @@ describe('family days', () => {
         await query('UPDATE users SET family_days = $1 WHERE id = $2', [JSON.stringify([day(), { name: 5 }]), parent.user.id]);
         expect((await read()).body.data.days).toEqual([day()]);
     });
+
+    it('goes with the family into an export, and comes back from it', async () => {
+        await save([day()]);
+        const exported = await request(app).get('/api/data/export').set(bearer(parent.token));
+        expect(exported.status).toBe(200);
+
+        const other = await registerWithPassword('other@example.org');
+        const imported = await request(app).post('/api/data/import').set(bearer(other.token)).send(exported.body.data);
+        expect(imported.status).toBe(200);
+        expect((await read(other.token)).body.data.days).toEqual([day()]);
+    });
+
+    it('cleans the family days of an imported file', async () => {
+        const exported = (await request(app).get('/api/data/export').set(bearer(parent.token))).body.data;
+        exported.family_settings.family_days = JSON.stringify([day(), { name: 5 }]);
+        const other = await registerWithPassword('other@example.org');
+        expect((await request(app).post('/api/data/import').set(bearer(other.token)).send(exported)).status).toBe(200);
+        expect((await read(other.token)).body.data.days).toEqual([day()]);
+    });
 });

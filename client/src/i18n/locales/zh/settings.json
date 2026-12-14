@@ -281,6 +281,8 @@
     "add": "添加",
     "remove": "删除{{name}}",
     "empty": "还没有家庭纪念日。",
-    "saveFailed": "无法保存，请重试。"
+    "saveFailed": "无法保存，请重试。",
+    "loadFailed": "无法加载家庭纪念日。",
+    "retry": "重试"
   }
 }

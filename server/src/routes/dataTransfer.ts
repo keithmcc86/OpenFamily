@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 import { PoolClient } from 'pg';
 import { getClient, query } from '../db';
+import { parseFamilyDays } from '../lib/familyDays';
 import { authMiddleware, requireParent, AuthRequest } from '../middleware/auth';
 import { normalizeReminderMinutes, applyLegacyReminderFlags } from '../lib/reminders';
 import { withTextLines } from '../lib/recipeLines';
@@ -125,6 +126,7 @@ const FAMILY_SETTINGS_COLUMNS = new Set([
     'disabled_modules',
     'custom_categories',
     'kakeibo_pillars',
+    'family_days',
 ]);
 
 type PortableRow = Record<string, unknown>;
@@ -278,7 +280,7 @@ router.get('/export', requireParent, async (req: AuthRequest, res) => {
             pantryItems,
         ] = await Promise.all([
             query(
-                `SELECT currency, disabled_modules, custom_categories, kakeibo_pillars
+                `SELECT currency, disabled_modules, custom_categories, kakeibo_pillars, family_days
                  FROM users WHERE id = $1`,
                 [userId]
             ),
@@ -479,6 +481,11 @@ router.post('/import', requireParent, importBodyParser, async (req: AuthRequest,
         for (const key of ['custom_categories', 'kakeibo_pillars'] as const) {
             const value = settings[key];
             if (value === null || typeof value === 'string') cleaned[key] = value;
+        }
+        // The family's own days: only what is valid on its own comes in.
+        if (settings.family_days === null) cleaned.family_days = null;
+        else if (typeof settings.family_days === 'string') {
+            cleaned.family_days = JSON.stringify(parseFamilyDays(settings.family_days));
         }
 
         const keys = Object.keys(cleaned).filter((key) => FAMILY_SETTINGS_COLUMNS.has(key));

@@ -281,6 +281,8 @@
     "add": "Adicionar",
     "remove": "Remover {{name}}",
     "empty": "Ainda não há dias da família.",
-    "saveFailed": "Não foi possível guardar. Tente novamente."
+    "saveFailed": "Não foi possível guardar. Tente novamente.",
+    "loadFailed": "Não foi possível carregar os dias da família.",
+    "retry": "Tentar novamente"
   }
 }

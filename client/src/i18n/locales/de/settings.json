@@ -281,6 +281,8 @@
     "add": "Hinzufügen",
     "remove": "{{name}} entfernen",
     "empty": "Noch keine Familientage.",
-    "saveFailed": "Speichern fehlgeschlagen. Bitte erneut versuchen."
+    "saveFailed": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
+    "loadFailed": "Eure Familientage konnten nicht geladen werden.",
+    "retry": "Erneut versuchen"
   }
 }

@@ -25,10 +25,13 @@ interface LookStyle {
     size: number;
 }
 
+// Mid blues: readable on the light background and on the dark one (contrast 2:1 or more).
+export const SNOW_COLORS = ['#60a5fa', '#3b82f6', '#2563eb'];
+
 const LOOKS: Record<Look, LookStyle> = {
     balloons: { count: 16, glyphs: ['🎈'], colors: [], seconds: 26, size: 2.25 },
     hearts: { count: 16, glyphs: ['💕', '❤️', '💖'], colors: [], seconds: 28, size: 1.75 },
-    snow: { count: 30, glyphs: ['❄'], colors: ['#93c5fd', '#bfdbfe', '#60a5fa'], seconds: 22, size: 1.1 },
+    snow: { count: 30, glyphs: ['❄'], colors: SNOW_COLORS, seconds: 22, size: 1.1 },
     confetti: { count: 28, glyphs: [], colors: ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#a855f7'], seconds: 18, size: 0.6 },
     bats: { count: 10, glyphs: ['🦇', '🦇', '🎃'], colors: [], seconds: 34, size: 2 },
 };
