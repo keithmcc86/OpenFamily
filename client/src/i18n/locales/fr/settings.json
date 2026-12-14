@@ -265,5 +265,22 @@
   "notifPrefs": {
     "title": "Me prévenir quand",
     "taskAssigned": "Une tâche m'est confiée"
+  },
+  "familyDays": {
+    "title": "Journées de famille",
+    "description": "Vos propres dates de l'année, comme un anniversaire de mariage. Le kiosque les fête.",
+    "name": "Nom",
+    "day": "Jour",
+    "month": "Mois",
+    "look": "Décor",
+    "looks": {
+      "hearts": "Cœurs",
+      "balloons": "Ballons",
+      "confetti": "Confettis"
+    },
+    "add": "Ajouter",
+    "remove": "Supprimer {{name}}",
+    "empty": "Aucune journée de famille pour l'instant.",
+    "saveFailed": "Enregistrement impossible. Réessayez."
   }
 }

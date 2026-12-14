@@ -12,6 +12,7 @@ import DisplayLinksCard from '../components/app/DisplayLinksCard';
 import AppearanceCard from '../components/app/AppearanceCard';
 import ApiTokensCard from '../components/app/ApiTokensCard';
 import TimeZoneCard from '../components/app/TimeZoneCard';
+import FamilyDaysCard from '../components/app/FamilyDaysCard';
 import WebhooksCard from '../components/app/WebhooksCard';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAuth } from '../contexts/AuthContext';
@@ -872,6 +873,8 @@ const Settings: React.FC = () => {
             {/* The family's time zone: one for everyone, chosen by a parent.
                 The demo has no server whose zone could differ. */}
             {isParent && !import.meta.env.VITE_DEMO && <TimeZoneCard />}
+
+            {isParent && !import.meta.env.VITE_DEMO && <FamilyDaysCard />}
 
             {/* Server (native app only) */}
             {isNative() && (

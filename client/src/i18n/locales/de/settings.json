@@ -265,5 +265,22 @@
   "notifPrefs": {
     "title": "Benachrichtige mich, wenn",
     "taskAssigned": "Mir eine Aufgabe zugewiesen wird"
+  },
+  "familyDays": {
+    "title": "Familientage",
+    "description": "Eure eigenen Tage im Jahr, etwa ein Hochzeitstag. Der Kiosk feiert sie.",
+    "name": "Name",
+    "day": "Tag",
+    "month": "Monat",
+    "look": "Motiv",
+    "looks": {
+      "hearts": "Herzen",
+      "balloons": "Ballons",
+      "confetti": "Konfetti"
+    },
+    "add": "Hinzufügen",
+    "remove": "{{name}} entfernen",
+    "empty": "Noch keine Familientage.",
+    "saveFailed": "Speichern fehlgeschlagen. Bitte erneut versuchen."
   }
 }

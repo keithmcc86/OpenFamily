@@ -265,5 +265,22 @@
   "notifPrefs": {
     "title": "Avisa'm quan",
     "taskAssigned": "Se m'assigna una tasca"
+  },
+  "familyDays": {
+    "title": "Dies de la família",
+    "description": "Les vostres pròpies dates de l'any, com un aniversari. El quiosc les celebra.",
+    "name": "Nom",
+    "day": "Dia",
+    "month": "Mes",
+    "look": "Decoració",
+    "looks": {
+      "hearts": "Cors",
+      "balloons": "Globus",
+      "confetti": "Confeti"
+    },
+    "add": "Afegeix",
+    "remove": "Treu {{name}}",
+    "empty": "Encara no hi ha dies de la família.",
+    "saveFailed": "No s'ha pogut desar. Torna-ho a provar."
   }
 }

@@ -265,5 +265,22 @@
   "notifPrefs": {
     "title": "Avise-me quando",
     "taskAssigned": "Uma tarefa for atribuída a mim"
+  },
+  "familyDays": {
+    "title": "Dias da família",
+    "description": "As vossas próprias datas do ano, como um aniversário de casamento. O quiosque celebra-as.",
+    "name": "Nome",
+    "day": "Dia",
+    "month": "Mês",
+    "look": "Decoração",
+    "looks": {
+      "hearts": "Corações",
+      "balloons": "Balões",
+      "confetti": "Confetes"
+    },
+    "add": "Adicionar",
+    "remove": "Remover {{name}}",
+    "empty": "Ainda não há dias da família.",
+    "saveFailed": "Não foi possível guardar. Tente novamente."
   }
 }

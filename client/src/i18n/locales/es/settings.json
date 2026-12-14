@@ -265,5 +265,22 @@
   "notifPrefs": {
     "title": "Avisarme cuando",
     "taskAssigned": "Se me asigna una tarea"
+  },
+  "familyDays": {
+    "title": "Días de la familia",
+    "description": "Vuestras propias fechas del año, como un aniversario. El quiosco las celebra.",
+    "name": "Nombre",
+    "day": "Día",
+    "month": "Mes",
+    "look": "Decoración",
+    "looks": {
+      "hearts": "Corazones",
+      "balloons": "Globos",
+      "confetti": "Confeti"
+    },
+    "add": "Añadir",
+    "remove": "Quitar {{name}}",
+    "empty": "Aún no hay días de la familia.",
+    "saveFailed": "No se pudo guardar. Inténtalo de nuevo."
   }
 }

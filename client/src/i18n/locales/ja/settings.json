@@ -265,5 +265,22 @@
   "notifPrefs": {
     "title": "通知するタイミング",
     "taskAssigned": "タスクが自分に割り当てられたとき"
+  },
+  "familyDays": {
+    "title": "家族の記念日",
+    "description": "結婚記念日など、毎年の家族の記念日です。キオスクがお祝いします。",
+    "name": "名前",
+    "day": "日",
+    "month": "月",
+    "look": "飾り",
+    "looks": {
+      "hearts": "ハート",
+      "balloons": "風船",
+      "confetti": "紙吹雪"
+    },
+    "add": "追加",
+    "remove": "{{name}}を削除",
+    "empty": "家族の記念日はまだありません。",
+    "saveFailed": "保存できませんでした。もう一度お試しください。"
   }
 }

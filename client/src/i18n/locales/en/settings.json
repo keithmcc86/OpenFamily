@@ -265,5 +265,22 @@
   "notifPrefs": {
     "title": "Tell me when",
     "taskAssigned": "A task is assigned to me"
+  },
+  "familyDays": {
+    "title": "Family days",
+    "description": "Your own yearly days, such as an anniversary. The kiosk celebrates them.",
+    "name": "Name",
+    "day": "Day",
+    "month": "Month",
+    "look": "Look",
+    "looks": {
+      "hearts": "Hearts",
+      "balloons": "Balloons",
+      "confetti": "Confetti"
+    },
+    "add": "Add",
+    "remove": "Remove {{name}}",
+    "empty": "No family days yet.",
+    "saveFailed": "Could not save. Try again."
   }
 }

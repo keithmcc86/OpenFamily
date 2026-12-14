@@ -265,5 +265,22 @@
   "notifPrefs": {
     "title": "通知我",
     "taskAssigned": "有任务分配给我时"
+  },
+  "familyDays": {
+    "title": "家庭纪念日",
+    "description": "你们自己的年度纪念日，例如结婚纪念日。展示屏会为它们庆祝。",
+    "name": "名称",
+    "day": "日",
+    "month": "月",
+    "look": "装饰",
+    "looks": {
+      "hearts": "爱心",
+      "balloons": "气球",
+      "confetti": "彩纸"
+    },
+    "add": "添加",
+    "remove": "删除{{name}}",
+    "empty": "还没有家庭纪念日。",
+    "saveFailed": "无法保存，请重试。"
   }
 }
