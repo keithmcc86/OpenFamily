@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bannerWords, birthdayPeople, celebrationsOn, type BirthdayPerson, type FamilyDay } from './celebrations';
+import { bannerWords, birthdayPeople, celebrationsOn, seasonalBackground, type BirthdayPerson, type FamilyDay } from './celebrations';
 
 const on = (y: number, m: number, d: number) => new Date(y, m - 1, d, 9, 30);
 const ann: BirthdayPerson = { id: 'a', name: 'Ann', color: '#ff0000' };
@@ -92,5 +92,14 @@ describe('bannerWords', () => {
         expect(bannerWords({ kind: 'newYear' })).toEqual({ key: 'kiosk:celebration.newYear' });
         expect(bannerWords({ kind: 'halloween' })).toEqual({ key: 'kiosk:celebration.halloween' });
         expect(bannerWords({ kind: 'familyDay', name: 'Moving-in day', look: 'hearts' })).toEqual({ text: 'Moving-in day' });
+    });
+});
+
+describe('seasonalBackground', () => {
+    it('turns the kiosk pale blue for the whole of December only', () => {
+        expect(seasonalBackground(on(2026, 12, 1))).toBe('december');
+        expect(seasonalBackground(on(2026, 12, 31))).toBe('december');
+        expect(seasonalBackground(on(2026, 11, 30))).toBeNull();
+        expect(seasonalBackground(on(2027, 1, 1))).toBeNull();
     });
 });

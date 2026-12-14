@@ -95,3 +95,6 @@ export const bannerWords = (banner: Banner): { key: string; values?: Record<stri
             return { key: `kiosk:celebration.${banner.kind}` };
     }
 };
+
+/** A tint for the kiosk's page in a season: pale blue through December. */
+export const seasonalBackground = (date: Date): 'december' | null => (date.getMonth() === 11 ? 'december' : null);

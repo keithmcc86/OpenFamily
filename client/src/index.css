@@ -375,3 +375,8 @@
 @media (prefers-reduced-motion: reduce) {
   .celebration-piece { animation: none !important; }
 }
+
+/* The kiosk's page in December: a pale, wintry blue in place of the warm
+   neutral (light theme). The dark theme keeps its own background. */
+.kiosk-december { background-color: rgb(228 239 251); }
+.dark .kiosk-december { background-color: rgb(var(--background)); }

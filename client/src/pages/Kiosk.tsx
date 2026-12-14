@@ -20,7 +20,7 @@ import { EventIcon } from '../components/app/EventIcon';
 import { NextUpBanner } from '../components/app/NextUpBanner';
 import { CelebrationLayer } from '../components/app/CelebrationLayer';
 import { CelebrationBanners } from '../components/app/CelebrationBanners';
-import { birthdayPeople, celebrationsOn, type Celebration, type FamilyDay } from '../lib/celebrations';
+import { birthdayPeople, celebrationsOn, seasonalBackground, type Celebration, type FamilyDay } from '../lib/celebrations';
 import { panelSurface, topButtonSurface } from '../lib/kioskSurfaces';
 import FamilyNotes, { type FamilyNote } from '../components/app/FamilyNotes';
 import KioskScreensaver, { type ScreensaverStyle } from '../components/app/KioskScreensaver';
@@ -541,6 +541,12 @@ const Kiosk: React.FC = () => {
         const [y, m, d] = todayDate.split('-').map(Number);
         return celebrationsOn(new Date(y, m - 1, d), birthdayPeople(todayAppts), familyDays);
     }, [settings.celebrations, todayDate, todayAppts, familyDays]);
+    // The page's own tint for the season (pale blue in December), with the celebrations.
+    const season = useMemo(() => {
+        if (!settings.celebrations) return null;
+        const [y, m, d] = todayDate.split('-').map(Number);
+        return seasonalBackground(new Date(y, m - 1, d));
+    }, [settings.celebrations, todayDate]);
     const tomorrowAppts = useMemo(() => eventsOnDate(appointments, tomorrowDate), [appointments, tomorrowDate]);
 
     // The kiosk's own day (it turns at midnight with the clock), not whenever the list last changed.
@@ -639,7 +645,7 @@ const Kiosk: React.FC = () => {
 
     return (
         <div
-            className="kiosk-text relative min-h-screen bg-background text-foreground"
+            className={cn('kiosk-text relative min-h-screen text-foreground', season === 'december' ? 'kiosk-december' : 'bg-background')}
             style={{ '--kiosk-text-scale': settings.textScale } as React.CSSProperties}
         >
             {/* Immich photo background (soft, dimmed, behind everything) */}

@@ -59,8 +59,12 @@ describe('the snow', () => {
     const LIGHT: [number, number, number] = [247, 242, 233];
     const DARK: [number, number, number] = [15, 15, 16];
 
-    it.each(SNOW_COLORS)('can be seen on the light and the dark background (%s)', (color) => {
+    // The kiosk's pale blue in December (.kiosk-december in index.css).
+    const DECEMBER: [number, number, number] = [228, 239, 251];
+
+    it.each(SNOW_COLORS)('can be seen on the light, the dark and the December background (%s)', (color) => {
         expect(contrast(hexRgb(color), LIGHT)).toBeGreaterThanOrEqual(2);
         expect(contrast(hexRgb(color), DARK)).toBeGreaterThanOrEqual(2);
+        expect(contrast(hexRgb(color), DECEMBER)).toBeGreaterThanOrEqual(2);
     });
 });
