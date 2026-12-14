@@ -321,3 +321,57 @@
 .kiosk-apt-title { font-size: calc(clamp(1.2rem, 2.2vw, 1.9rem) * var(--kiosk-text-scale)); }
 .kiosk-wx-place  { font-size: calc(1.25rem * var(--kiosk-text-scale)); }
 .kiosk-wx-read   { font-size: calc(1.1rem * var(--kiosk-text-scale)); }
+
+/* ── Kiosk celebrations ──────────────────────────────────────────────────────
+   Drawn in components/app/CelebrationLayer.tsx: a few slow shapes behind the
+   panels on a day worth celebrating. Only transform and opacity move. Each
+   shape rests at its own left/top and travels far enough either side of it to
+   leave the screen, wherever on the screen it rests. */
+.celebration-piece {
+  position: absolute;
+  line-height: 1;
+  opacity: 0.75;
+  will-change: transform;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.celebration-balloons,
+.celebration-hearts { animation-name: celebration-rise; }
+.celebration-snow   { animation-name: celebration-fall; }
+.celebration-confetti {
+  animation-name: celebration-tumble;
+  border-radius: 2px;
+}
+.celebration-bats   { animation-name: celebration-across; }
+
+@keyframes celebration-rise {
+  0%   { transform: translate(0, 110vh); }
+  25%  { transform: translate(1.5vw, 55vh); }
+  50%  { transform: translate(0, 0); }
+  75%  { transform: translate(-1.5vw, -55vh); }
+  100% { transform: translate(0, -110vh); }
+}
+@keyframes celebration-fall {
+  0%   { transform: translate(0, -110vh); }
+  50%  { transform: translate(1.5vw, 0); }
+  100% { transform: translate(0, 110vh); }
+}
+@keyframes celebration-tumble {
+  0%   { transform: translate(0, -110vh) rotate(0deg); }
+  50%  { transform: translate(2vw, 0) rotate(360deg); }
+  100% { transform: translate(0, 110vh) rotate(720deg); }
+}
+@keyframes celebration-across {
+  0%   { transform: translate(-110vw, 0); }
+  25%  { transform: translate(-55vw, -3vh); }
+  50%  { transform: translate(0, 0); }
+  75%  { transform: translate(55vw, -3vh); }
+  100% { transform: translate(110vw, 0); }
+}
+
+/* The app-wide rule above only shortens animations, which would leave each
+   shape wherever its first frame put it (mostly off the screen). Here the
+   animations are off, so the shapes stand still where they rest. */
+@media (prefers-reduced-motion: reduce) {
+  .celebration-piece { animation: none !important; }
+}
